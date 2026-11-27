@@ -1,7 +1,11 @@
-
+# Datos y configuración
 numpy==2.5.4
 pandas==3.0.6
 pyyaml==6.0.3
+
+# Modelos
+xgboost==3.4.1
+lightgbm==4.7.0
 
 # Figuras
 matplotlib==3.11.2
