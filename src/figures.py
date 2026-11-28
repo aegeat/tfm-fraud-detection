@@ -33,7 +33,7 @@ def plot_fraud_rate_by_month(df, path):
     ax.set_axisbelow(True)
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.tick_params(length=0)
-    ax.legend(frameon=False, ncols=3, loc="upper left")
+    ax.legend(frameon=False, ncols=3, loc="lower left", bbox_to_anchor=(0, 1))
 
     fig.tight_layout()
     fig.savefig(path, dpi=300)
