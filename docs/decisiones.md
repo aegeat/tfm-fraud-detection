@@ -123,6 +123,16 @@ Las binarias no se transforman (mismas `BINARY_COLUMNS` que la logística).
 **2026-11-28 · Redes: índice 0 reservado para "desconocida"** en las categóricas
 (las conocidas van de 1 a k). Concreta la decisión del 2026-11-18.
 
+## Modelos
+
+**2026-11-28 · Interfaz común con funciones y un registro.** Un archivo por modelo
+en `src/models/`, todos con `prepare`, `train(params, data, seed)`, `predict(model, X)`
+y `DEFAULT_PARAMS`; el diccionario `MODELS` los asocia a su nombre. Búsqueda,
+evaluación y bootstrap tratan igual a los 7 modelos. Se descartan las clases con
+herencia (más abstracción para lo mismo) y los envoltorios de sklearn para las
+redes (ocultan el bucle de PyTorch). El preprocesado se hace una vez por modelo
+(`prepare_data`) y lo reutilizan todos los intentos.
+
 ## Análisis exploratorio
 
 **2026-10-19 · PSI programado a mano**, sin librería externa. Variables con 20
