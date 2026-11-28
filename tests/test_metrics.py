@@ -1,7 +1,7 @@
 """Tests de src/metrics.py."""
 import numpy as np
 
-from src.metrics import fpr_at_threshold, recall_at_threshold, threshold_at_fpr
+from src.metrics import auc_pr, fpr_at_threshold, fpr_ratio, recall_at_threshold, threshold_at_fpr
 
 
 def test_threshold_fpr_strictly_below_target():
@@ -31,3 +31,19 @@ def test_ties_take_lowest_threshold():
     t = threshold_at_fpr(y, scores)
     assert fpr_at_threshold(y, scores, t) == 0.04
     assert t == 96
+
+
+def test_auc_pr_perfect_and_step_value():
+    y = np.array([0, 0, 1, 1])
+    assert auc_pr(y, np.array([0.1, 0.2, 0.8, 0.9])) == 1.0
+    # Orden 1, 0, 1, 0 de mayor a menor: AP = 0.5 * 1 + 0.5 * (2/3)
+    assert np.isclose(auc_pr(y, np.array([0.1, 0.8, 0.6, 0.9])), 0.5 + 0.5 * 2 / 3)
+
+
+def test_fpr_ratio_min_over_max():
+    # Grupo True: 1 de 4 legítimos por encima del umbral (25 %); False: 2 de 4 (50 %)
+    y = np.zeros(8)
+    scores = np.array([0.9, 0.1, 0.1, 0.1, 0.9, 0.9, 0.1, 0.1])
+    group = np.array([True] * 4 + [False] * 4)
+    assert fpr_ratio(y, scores, 0.5, group) == 0.5
+    assert fpr_ratio(y, scores, 0.5, ~group) == 0.5  # simétrico

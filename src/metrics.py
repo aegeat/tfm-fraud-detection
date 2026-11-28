@@ -1,6 +1,6 @@
 """Métricas de evaluación. Convención: puntuación >= umbral se marca como fraude."""
 import numpy as np
-from sklearn.metrics import roc_curve
+from sklearn.metrics import average_precision_score, roc_curve
 
 TARGET_FPR = 0.05
 
@@ -28,3 +28,24 @@ def fpr_at_threshold(y_true, scores, threshold):
     """Fracción de legítimos con puntuación >= umbral."""
     y_true, scores = np.asarray(y_true), np.asarray(scores)
     return np.mean(scores[y_true == 0] >= threshold)
+
+
+def auc_pr(y_true, scores):
+    """AUC-PR calculado como average precision (escalones, sin interpolar).
+
+    No se usa la regla del trapecio: interpolar linealmente en el espacio
+    precisión-recall es optimista, sobre todo con clases muy desbalanceadas.
+    """
+    return average_precision_score(y_true, scores)
+
+
+def fpr_ratio(y_true, scores, threshold, group):
+    """Cociente de FPR entre dos grupos: el menor entre el mayor (1 = paridad).
+
+    `group` es un vector booleano (p. ej. customer_age >= 50). Misma definición
+    que el código oficial de BAF (ver docs/datos.md).
+    """
+    y_true, scores, group = np.asarray(y_true), np.asarray(scores), np.asarray(group)
+    fpr_a = fpr_at_threshold(y_true[group], scores[group], threshold)
+    fpr_b = fpr_at_threshold(y_true[~group], scores[~group], threshold)
+    return min(fpr_a, fpr_b) / max(fpr_a, fpr_b)

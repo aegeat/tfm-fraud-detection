@@ -140,3 +140,8 @@ menor umbral (más recall). Comparable con el paper y nunca supera el presupuest
 de FPR. Convención: puntuación >= umbral es fraude. Se usa `roc_curve` con
 `drop_intermediate=False` para no perder escalones. Ver `threshold_at_fpr` en
 `src/metrics.py`.
+
+**2026-11-28 · AUC-PR como average precision** (`average_precision_score`), sin
+interpolar. La regla del trapecio es optimista en el espacio precisión-recall,
+más aún con un ~1 % de positivos (Davis y Goadrich, 2006). En la memoria hay que
+indicar que "AUC-PR" se calcula así.
