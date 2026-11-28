@@ -35,6 +35,7 @@ from src.metrics import auc_pr
 BATCH_SIZE = 1024
 PATIENCE = 16  # épocas sin mejorar el AUC-PR de validación antes de parar
 GRAD_CLIP_NORM = 1.0
+MAX_EPOCHS = None  # sin límite, como el código oficial (los tests lo reducen)
 EVAL_BATCH_SIZE = 32768  # al predecir no hay gradientes: caben lotes mucho mayores
 
 # Módulos sin weight decay en el código oficial de TabM (`default_zero_weight_decay_condition`
@@ -109,12 +110,16 @@ def predict_scores(model, split):
 
 
 def make_optimizer(model, lr, weight_decay):
-    """AdamW con los mismos grupos de weight decay que el código oficial de TabM.
+    """AdamW con los grupos de weight decay del código oficial de cada modelo.
 
-    El weight decay empuja los pesos hacia 0 (regularización). No se aplica a los
-    sesgos ni a los parámetros de los módulos de NO_DECAY_MODULES (ni a los de sus
-    submódulos).
+    El weight decay empuja los pesos hacia 0 (regularización).
+    - Si el modelo trae sus propios grupos (`make_parameter_groups`, como el
+      FT-Transformer del paquete oficial), se usan esos.
+    - Si no (MLP y TabM), los del código oficial de TabM: sin weight decay en los
+      sesgos ni en los módulos de NO_DECAY_MODULES (ni en sus submódulos).
     """
+    if hasattr(model, "make_parameter_groups"):
+        return torch.optim.AdamW(model.make_parameter_groups(), lr=lr, weight_decay=weight_decay)
     no_decay = {
         id(param)
         for module in model.modules()
@@ -129,12 +134,14 @@ def make_optimizer(model, lr, weight_decay):
     return torch.optim.AdamW(groups, lr=lr)
 
 
-def train_nn(model, data, params, seed, max_epochs=None):
+def train_nn(model, data, params, seed, grad_clip_norm=GRAD_CLIP_NORM, max_epochs=None):
     """Entrena `model` con train y para cuando el AUC-PR de validación no mejora.
 
     Si el modelo tiene el atributo `k` (TabM), cada submodelo recibe sus propios
     lotes y la pérdida es la media de las pérdidas de los k submodelos (no la
     pérdida de la predicción media), como exige TabM.
+    `grad_clip_norm`: recorte de la norma del gradiente (None = sin recorte; el
+    código original de FT-Transformer no lo usa).
     Devuelve el modelo con los pesos de la mejor época. `max_epochs` solo se usa
     en los tests; en la búsqueda no hay límite, como en el código oficial.
     """
@@ -151,6 +158,8 @@ def train_nn(model, data, params, seed, max_epochs=None):
     class_weight = torch.tensor([1.0, params["pos_weight"]], device=device)
 
     best_score, best_state, epochs_without_improvement = -np.inf, None, 0
+    if max_epochs is None:
+        max_epochs = MAX_EPOCHS
     epoch = 0
     while max_epochs is None or epoch < max_epochs:
         model.train()  # modo entrenamiento: activa el dropout
@@ -161,7 +170,8 @@ def train_nn(model, data, params, seed, max_epochs=None):
             # TabM: (b, k, 2) -> (b * k, 2), y sus etiquetas (b, k) -> (b * k,)
             loss = F.cross_entropy(logits.reshape(-1, 2), y[idx].reshape(-1), weight=class_weight)
             loss.backward()  # calcula el gradiente de la pérdida respecto a cada peso
-            torch.nn.utils.clip_grad_norm_(model.parameters(), GRAD_CLIP_NORM)
+            if grad_clip_norm is not None:  # evita actualizaciones desmesuradas
+                torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip_norm)
             optimizer.step()  # actualiza los pesos en la dirección que reduce la pérdida
         epoch += 1
 

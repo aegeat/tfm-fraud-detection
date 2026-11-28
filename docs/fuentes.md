@@ -167,3 +167,84 @@ Leído en `.venv/Lib/site-packages/tabm.py` el 2026-11-28.
 - `PiecewiseLinearEmbeddings(bins, d_embedding, *, activation, version)`: con
   `version = "B"` empieza comportándose como un embedding lineal y aprende la
   parte por tramos durante el entrenamiento.
+
+## FT-Transformer
+
+### Paquete `rtdl_revisiting_models` 0.0.2 (código instalado)
+
+Leído en `.venv/Lib/site-packages/rtdl_revisiting_models.py` el 2026-11-28.
+
+- `FTTransformer(n_cont_features, cat_cardinalities, **backbone_kwargs)`. Cada
+  variable es un token: las continuas con `LinearEmbeddings` y las categóricas
+  con `CategoricalEmbeddings` (un `nn.Embedding` por variable, con sesgo propio),
+  más un token [CLS] cuya representación final da la predicción.
+- Backbone: bloques de atención multicabeza + red feed-forward con ReGLU por
+  defecto, prenormalización (`LayerNorm` antes de cada subbloque; el primer bloque
+  no normaliza antes de la atención) y salida `LayerNorm → ReLU → Linear`.
+- `get_default_kwargs(n_blocks=3)`: `d_block` 192, 8 cabezas, `attention_dropout`
+  0,2, `ffn_d_hidden_multiplier` 4/3, `ffn_dropout` 0,1, `residual_dropout` 0.
+- `make_parameter_groups()`: weight decay 0 para los embeddings (CLS, continuas y
+  categóricas), las normalizaciones y todos los sesgos.
+- `make_default_optimizer()`: AdamW con `lr = 1e-4` y `weight_decay = 1e-5`.
+
+### Configuraciones de búsqueda (dataset covtype, ~580.000 filas)
+
+El repositorio de TabM no tiene carpeta de FT-Transformer.
+
+**Repositorio original del artículo de FT-Transformer** (Gorishniy et al., 2021,
+arXiv 2106.11959): `https://github.com/yandex-research/rtdl-revisiting-models`,
+archivo `output/covtype/ft_transformer/tuning/0.toml`. Consultado el 2026-11-28.
+- Fijos: `activation = 'reglu'`, `d_ffn_factor = 1.333`, `initialization = 'kaiming'`,
+  `n_heads = 8`, `prenormalization = true`, `residual_dropout = 0.0`,
+  `normalization = 'quantile'`, `batch_size = 1024`, `eval_batch_size = 8192`,
+  `patience = 16`, épocas sin límite práctico, optimizador `adamw`, `n_trials = 50`.
+- Buscados: `n_layers` entero [1, 6]; `d_token` [64, 512] (`'$d_token'`, notación
+  propia no verificada, probablemente múltiplo del número de cabezas);
+  `attention_dropout` U[0; 0,5]; `ffn_dropout` U[0; 0,5]; `lr` logU[3e-5; 3e-4];
+  `weight_decay` logU[1e-6; 1e-3].
+
+**Repositorio de TabR**: `https://github.com/yandex-research/tabular-dl-tabr`,
+archivo `exp/ft_transformer/why/classif-cat-large-0-covertype/0-tuning.toml`.
+Consultado el 2026-11-28. Es la versión del benchmark de Grinsztajn et al. (carpeta
+`why`), no el covtype completo (tamaño no verificado).
+- Fijos: `batch_size = 256`, `patience = 16`, épocas sin límite, `AdamW`,
+  `num_policy = "quantile"`, `n_trials = 100`.
+- Buscados: `n_blocks` entero [1, 4]; `d_token` entero [16, 384], paso 8;
+  `attention_dropout` U[0; 0,5]; `ffn_d_hidden_factor` U[0,667; 2,667];
+  `ffn_dropout` U[0; 0,5]; `residual_dropout` {0} ∪ U[0; 0,2]; `lr` logU[1e-5; 1e-3];
+  `weight_decay` {0} ∪ logU[1e-6; 1e-4].
+- Sin verificar: número de cabezas, activación e inicialización (están en su
+  código, no en el archivo), y si el artículo de TabM usó estos resultados.
+
+### Código del repositorio original (`bin/ft_transformer.py`, `bin/tune.py`, `lib/data.py`, `lib/deep.py`)
+
+Consultado el 2026-11-28.
+- **`'$d_token'`** (`bin/tune.py`): los límites deben ser múltiplos del número de
+  cabezas y se muestrea con `trial.suggest_int('d_token', low, high, n_heads)`: con
+  8 cabezas y [64, 512], los valores son 64, 72, ..., 512.
+- **`?` en las distribuciones** (`bin/tune.py`): `trial.suggest_categorical(f'optional_{label}', [False, True])`;
+  si es False, se usa el valor por defecto (el primero de la lista). Confirma la
+  interpretación de `?loguniform` / `?uniform` para este repositorio (no
+  verificado para el de TabR).
+- **Embeddings:** numéricas con un peso y un sesgo por variable (el [CLS] es una
+  fila extra sin sesgo); categóricas con un único `nn.Embedding` y desplazamientos
+  por variable. Inicialización `kaiming_uniform_(a = √5)`. Con
+  `initialization = 'kaiming'`, las capas lineales de la atención mantienen la
+  inicialización por defecto de PyTorch y sus sesgos se ponen a cero.
+- **Pérdida:** en binaria, `binary_cross_entropy_with_logits` con una sola salida.
+- **Weight decay:** 0 para los parámetros cuyo nombre contiene `tokenizer`,
+  `.norm` o `.bias`.
+- **Entrenamiento:** sin programación de la tasa de aprendizaje y sin recorte de
+  gradiente. Parada temprana con `zero.ProgressTracker(patience)` sobre la
+  métrica de validación (semántica exacta de la paciencia no verificada:
+  librería externa).
+- **Normalización `quantile`** (`lib/data.py`): `QuantileTransformer` con
+  `output_distribution = 'normal'`, `n_quantiles = max(min(n_train // 30, 1000), 10)`,
+  `subsample = 1e9`; antes de ajustar se suma a train un ruido de desviación
+  `1e-3 / max(std, 1e-3)` por columna.
+
+Diferencias del paquete `rtdl_revisiting_models` respecto a ese código de 2021: el
+paquete implementa el modelo con sus propios módulos (`LinearEmbeddings`,
+`CategoricalEmbeddings` con sesgo, `_CLSEmbedding`) y sus propios grupos de
+weight decay (`make_parameter_groups`: sin decay en embeddings, normalizaciones y
+sesgos). Es la implementación oficial que se usa.

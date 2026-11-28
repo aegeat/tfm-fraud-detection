@@ -13,8 +13,10 @@ from src.preprocessing import BINARY_COLUMNS, CATEGORICAL_COLUMNS, MISSING_COLUM
 @pytest.fixture(autouse=True)
 def short_patience(monkeypatch):
     """En los tests las redes paran tras 2 épocas sin mejorar (16 en la búsqueda
-    real): solo se comprueba que el código funciona, no que el modelo sea bueno."""
+    real) y como mucho a las 5 (sin límite en la real): solo se comprueba que el
+    código funciona, no que el modelo sea bueno."""
     monkeypatch.setattr("src.models.nn_training.PATIENCE", 2)
+    monkeypatch.setattr("src.models.nn_training.MAX_EPOCHS", 5)
 
 
 def make_frame(n, seed):
@@ -91,3 +93,16 @@ def test_no_weight_decay_on_biases_and_linear_embeddings():
     assert id(model.num_embeddings.linear0.weight) in no_decay_ids  # LinearEmbeddings (versión "B")
     assert id(model.num_embeddings.linear.weight) not in no_decay_ids  # parte por tramos: con decay
     assert len(decay["params"]) + len(no_decay["params"]) == len(list(model.parameters()))
+
+
+def test_ft_transformer_uses_official_parameter_groups():
+    from src.models.nn_training import make_optimizer
+
+    data = prepare_data("ft_transformer", make_frame(300, 0), make_frame(100, 1), make_frame(100, 2))
+    model = MODELS["ft_transformer"].train(MODELS["ft_transformer"].DEFAULT_PARAMS, data, seed=0, max_epochs=1)
+    decay, no_decay = make_optimizer(model, lr=1e-4, weight_decay=0.1).param_groups
+    names = {id(p): n for n, p in model.named_parameters()}
+    no_decay_names = [names[id(p)] for p in no_decay["params"]]
+    assert no_decay["weight_decay"] == 0.0 and decay["weight_decay"] == 0.1
+    assert any(n.startswith("cat_embeddings") for n in no_decay_names)  # embeddings sin decay
+    assert all("embeddings" not in names[id(p)] for p in decay["params"])

@@ -8,7 +8,7 @@
 
 Así la búsqueda, la evaluación y el bootstrap tratan igual a los 7 modelos.
 """
-from src.models import lightgbm_model, logreg, mlp, rf, tabm_model, xgboost_model
+from src.models import ft_transformer_model, lightgbm_model, logreg, mlp, rf, tabm_model, xgboost_model
 from src.preprocessing import TARGET
 
 MODELS = {
@@ -18,6 +18,7 @@ MODELS = {
     "lightgbm": lightgbm_model,
     "mlp": mlp,
     "tabm": tabm_model,
+    "ft_transformer": ft_transformer_model,
 }
 
 

@@ -12,6 +12,7 @@ scikit-learn==1.9.1
 torch==2.15.0
 tabm==0.0.3
 rtdl_num_embeddings==0.0.12
+rtdl_revisiting_models==0.0.2
 
 # Búsqueda de hiperparámetros
 optuna==5.1.0

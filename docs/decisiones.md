@@ -268,6 +268,23 @@ TabM solo es viable en GPU. El MLP, con 3 bloques de 256: 32 s por época.
 caben en memoria (y en la GPU); indexar los tensores es más rápido y permite los
 lotes independientes de cada submodelo de TabM. Es lo que hace el código oficial.
 
+**2026-11-28 · FT-Transformer: paquete oficial `rtdl_revisiting_models` 0.0.2 y
+configuración del repositorio original del artículo** (covtype completo, ~580.000
+filas; se descarta la del repositorio de TabR, pensada para la versión reducida
+de covtype con lotes de 256). Fijos: 8 cabezas, ReGLU con red interna de 4/3,
+`residual_dropout` 0, lotes de 1.024 (igual que MLP y TabM), paciencia 16.
+Buscados: `n_blocks` entero [1, 6]; `d_block` (`d_token`) entero [64, 512] de 8 en
+8; `attention_dropout` y `ffn_dropout` U[0; 0,5]; `lr` logU[3e-5; 3e-4];
+`weight_decay` logU[1e-6; 1e-3]. Más el peso de la clase positiva.
+
+Respecto al código original: (1) sin recorte de gradiente, como el original
+(MLP y TabM sí lo usan, como el suyo); (2) grupos de weight decay del paquete
+oficial; (3) entropía cruzada con dos salidas en vez de BCE con una, por usar el
+bucle común: con dos clases son equivalentes (el softmax de dos logits es la
+sigmoide de su diferencia); (4) mismo preprocesado que las otras redes
+(`prepare_nn`): cuantiles sin el ruido de su `lib/data.py`, y binarias e
+indicadores de ausencia como categóricas con embedding.
+
 ## Análisis exploratorio
 
 **2026-10-19 · PSI programado a mano**, sin librería externa. Variables con 20
