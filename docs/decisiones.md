@@ -71,6 +71,10 @@ si cambiaran, se cambian en un solo sitio. La partición se hace por el valor de
 A un árbol le basta un código entero por categoría, y es más ligero que el one-hot.
 scikit-learn admite NaN en Random Forest desde la versión 1.4.
 
+**2026-11-28 · Random Forest implementado como `prepare_rf`** (la decisión del
+18-nov no tenía código). Reutiliza `prepare_gbdt` y convierte las categorías a
+códigos enteros; una categoría no vista en train queda como NaN, igual que en GBDT.
+
 **2026-11-18 · Redes: numéricas con transformación por cuantiles a una normal**
 (`QuantileTransformer`). Es la que usan los autores de FT-Transformer y TabM en sus
 benchmarks. Además acota los valores extremos, lo que ayuda con la deriva de las

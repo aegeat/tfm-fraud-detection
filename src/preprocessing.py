@@ -137,3 +137,19 @@ def prepare_nn(train, val, test, n_quantiles=1000):
 
     cardinalities = [len(cats) + 1 for cats in ordinal.categories_]
     return transform(X_train), transform(X_val), transform(X_test), cardinalities
+
+
+def prepare_rf(train, val, test):
+    """Prepara X de train, val y test para Random Forest.
+
+    Parte de `prepare_gbdt` (categorías fijadas con train) y sustituye cada
+    categórica por su código entero (0..k-1). Una categoría no vista en train
+    queda como NaN, que Random Forest admite de forma nativa (scikit-learn >= 1.4).
+    Las numéricas se dejan tal cual, sin escalado.
+    """
+    splits = prepare_gbdt(train, val, test)
+    for X in splits:
+        for col in CATEGORICAL_COLUMNS:
+            codes = X[col].cat.codes.astype("float64")
+            X[col] = codes.where(codes >= 0)  # el código -1 de pandas = NaN
+    return splits

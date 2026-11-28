@@ -11,6 +11,7 @@ from src.preprocessing import (
     prepare_gbdt,
     prepare_logreg,
     prepare_nn,
+    prepare_rf,
     split_features_target,
 )
 
@@ -119,3 +120,12 @@ def test_prepare_nn_unknown_category_is_zero():
     assert test.X_cat[1].tolist() == [0] * len(CATEGORICAL_COLUMNS)  # "Z" no visto
     assert set(train.X_cat.ravel()) == {1, 2}
     assert val.X_cat[0].min() >= 1
+
+
+def test_prepare_rf_integer_codes_and_unseen_is_nan():
+    X_train, X_val, X_test = prepare_rf(*make_split())
+    # train tiene categorías ["A", "B"] -> códigos 0 y 1
+    assert X_train["device_os"].tolist() == [1, 0, 0]
+    assert X_val["device_os"].tolist() == [0, 1]
+    assert X_test["device_os"].isna().tolist() == [False, True]  # "Z" no visto
+    assert not isinstance(X_train["device_os"].dtype, pd.CategoricalDtype)
