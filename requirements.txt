@@ -6,6 +6,7 @@ pyyaml==6.0.3
 # Modelos
 xgboost==3.4.1
 lightgbm==4.7.0
+scikit-learn==1.9.1
 
 # Figuras
 matplotlib==3.11.2

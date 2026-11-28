@@ -80,6 +80,26 @@ variables `velocity_*` observada en el EDA.
 En Base no ocurre, pero así el código no falla con las variantes del BAF ni si
 alguna categoría rara no aparece en train.
 
+**2026-11-27 · GBDT: categóricas como `category` con las categorías de train.**
+Las mismas en train, val y test (`prepare_gbdt`), para que los códigos internos
+coincidan entre particiones. Lo no visto en train pasa a NaN. Sin escalado.
+
+**2026-11-27 · Regresión logística: mediana + indicador de ausencia.** NaN con la
+mediana de train y una columna 0/1 por variable con ausentes (6 columnas, fijas
+en `MISSING_COLUMNS`). Conserva la señal de "estar ausente" vista en el EDA.
+
+**2026-11-27 · Regresión logística: one-hot de todas las categorías, sin agrupar.**
+Las poco frecuentes (<500 filas) tienen su columna; la regularización L2 absorbe
+la colinealidad. Una categoría no vista en train queda con todo ceros.
+
+**2026-11-27 · Regresión logística: se estandarizan solo las continuas/discretas.**
+Las 6 binarias (`BINARY_COLUMNS`) y los indicadores de ausencia se quedan en 0/1.
+`customer_age` entra como variable de entrada (no se ha decidido excluirla).
+
+
+**2026-11-27 · Tests con pytest sobre datos sintéticos** (`tests/`), para que se
+ejecuten sin el dataset. `pytest` va en `requirements-dev.txt`; `scikit-learn==1.9.1` en `requirements.txt`.
+
 ## Análisis exploratorio
 
 **2026-10-19 · PSI programado a mano**, sin librería externa. Variables con 20
