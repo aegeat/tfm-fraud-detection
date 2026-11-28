@@ -1,4 +1,5 @@
 """Tests de src/preprocessing.py con datos sintéticos."""
+import numpy as np
 import pandas as pd
 
 from src.preprocessing import (
@@ -9,6 +10,7 @@ from src.preprocessing import (
     TARGET,
     prepare_gbdt,
     prepare_logreg,
+    prepare_nn,
     split_features_target,
 )
 
@@ -93,3 +95,27 @@ def test_prepare_logreg_unseen_category_is_all_zeros():
     _, _, X_test, _ = prepare_logreg(*make_numeric_split())
     os_cols = [c for c in X_test.columns if c.startswith("device_os_")]
     assert X_test.loc[X_test.index[1], os_cols].sum() == 0
+
+
+def test_prepare_nn_shapes_and_no_nan():
+    train, val, test, cards = prepare_nn(*make_numeric_split())
+    n_cont = 1 + len(MISSING_COLUMNS)  # income + 6 columnas con ausentes (todas continuas)
+    d_num = n_cont + len(MISSING_COLUMNS) + len(BINARY_COLUMNS)
+    assert train.X_num.shape == (4, d_num) and train.X_num.dtype == np.float32
+    assert train.X_cat.shape == (4, len(CATEGORICAL_COLUMNS)) and train.X_cat.dtype == np.int64
+    assert not np.isnan(train.X_num).any() and not np.isnan(test.X_num).any()
+    assert cards == [3] * len(CATEGORICAL_COLUMNS)  # A, B + desconocida
+
+
+def test_prepare_nn_missing_goes_to_zero_with_indicator():
+    train, _, _, _ = prepare_nn(*make_numeric_split())
+    n_cont = 1 + len(MISSING_COLUMNS)
+    assert train.X_num[0, n_cont - len(MISSING_COLUMNS)] == 0  # el NaN de la fila 0 -> 0
+    assert train.X_num[:, n_cont].tolist() == [1, 0, 0, 0]  # su indicador
+
+
+def test_prepare_nn_unknown_category_is_zero():
+    train, val, test, _ = prepare_nn(*make_numeric_split())
+    assert test.X_cat[1].tolist() == [0] * len(CATEGORICAL_COLUMNS)  # "Z" no visto
+    assert set(train.X_cat.ravel()) == {1, 2}
+    assert val.X_cat[0].min() >= 1

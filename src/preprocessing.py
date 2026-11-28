@@ -1,9 +1,12 @@
 """Preprocesamiento por familia de modelos. Todo se ajusta solo con train."""
+from typing import NamedTuple
+
+import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import MissingIndicator, SimpleImputer
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, QuantileTransformer, StandardScaler
 
 from src.data import MISSING_AS_MINUS_ONE, MISSING_AS_NEGATIVE
 
@@ -89,3 +92,48 @@ def prepare_logreg(train, val, test):
 
     X_train = preprocessor.fit_transform(X_train)
     return X_train, preprocessor.transform(X_val), preprocessor.transform(X_test), preprocessor
+
+
+class NNSplit(NamedTuple):
+    """Entradas de una partición para las redes."""
+
+    X_num: np.ndarray  # float32 (n, d_num): cuantiles + indicadores de ausencia + binarias
+    X_cat: np.ndarray  # int64 (n, n_cat): índices de categoría; 0 = desconocida
+
+
+def prepare_nn(train, val, test, n_quantiles=1000):
+    """Prepara las entradas de MLP, TabM y FT-Transformer (mismo tratamiento).
+
+    - Numéricas continuas/discretas: QuantileTransformer a normal ajustado con train
+      (sin submuestreo, para que sea determinista). Los NaN se conservan al
+      transformar y se rellenan con 0, el centro de la normal.
+    - Indicadores de ausencia 0/1 explícitos, para que la red distinga un 0 real
+      de un ausente. Binarias: tal cual.
+    - Categóricas: índice entero 1..k según train; 0 queda reservado para
+      "desconocida" (categoría no vista en train). Los embeddings lo usan.
+    Devuelve (train, val, test, cardinalities): tres NNSplit y el tamaño de la
+    tabla de embeddings de cada categórica (k + 1, contando el 0).
+    """
+    X_train, X_val, X_test = (split_features_target(df)[0] for df in (train, val, test))
+    continuous = [c for c in X_train.columns if c not in CATEGORICAL_COLUMNS + BINARY_COLUMNS]
+
+    quantile = QuantileTransformer(
+        n_quantiles=min(n_quantiles, len(X_train)),
+        output_distribution="normal",
+        subsample=None,
+    ).fit(X_train[continuous])
+    ordinal = OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1).fit(
+        X_train[CATEGORICAL_COLUMNS]
+    )
+
+    def transform(X):
+        num = np.nan_to_num(quantile.transform(X[continuous]), nan=0.0)
+        missing = X[MISSING_COLUMNS].isna().to_numpy()
+        binary = X[BINARY_COLUMNS].to_numpy()
+        X_num = np.hstack([num, missing, binary]).astype(np.float32)
+        # unknown_value=-1 -> tras sumar 1 queda en 0; las conocidas pasan a 1..k
+        X_cat = (ordinal.transform(X[CATEGORICAL_COLUMNS]) + 1).astype(np.int64)
+        return NNSplit(X_num, X_cat)
+
+    cardinalities = [len(cats) + 1 for cats in ordinal.categories_]
+    return transform(X_train), transform(X_val), transform(X_test), cardinalities

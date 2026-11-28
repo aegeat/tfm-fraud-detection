@@ -100,6 +100,18 @@ Las 6 binarias (`BINARY_COLUMNS`) y los indicadores de ausencia se quedan en 0/1
 **2026-11-27 · Tests con pytest sobre datos sintéticos** (`tests/`), para que se
 ejecuten sin el dataset. `pytest` va en `requirements-dev.txt`; `scikit-learn==1.9.1` en `requirements.txt`.
 
+**2026-11-28 · Redes: una sola función `prepare_nn` para MLP, TabM y FT-Transformer.**
+Salida común (numéricas + indicadores + binarias, y categóricas como índices), así
+MLP y TabM comparten tratamiento, como exige el diseño.
+
+**2026-11-28 · Redes: QuantileTransformer con 1000 cuantiles, sin submuestreo.**
+Ajustado con todo train (determinista). Los NaN se conservan al transformar y se
+rellenan con 0 (centro de la normal); el indicador de ausencia los distingue.
+Las binarias no se transforman (mismas `BINARY_COLUMNS` que la logística).
+
+**2026-11-28 · Redes: índice 0 reservado para "desconocida"** en las categóricas
+(las conocidas van de 1 a k). Concreta la decisión del 2026-11-18.
+
 ## Análisis exploratorio
 
 **2026-10-19 · PSI programado a mano**, sin librería externa. Variables con 20
