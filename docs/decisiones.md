@@ -197,7 +197,14 @@ Si en la piloto los mejores intentos se pegan a 100, se revisará el límite.
 los espacios no incluye estos modelos y no entran en el contraste. Rangos
 estándar: logística, `C` logU[1e-4; 100]; Random Forest, `min_samples_leaf`
 entero log [1, 200] y `max_features` U[0,1; 0,6], con 100 árboles fijos (más
-árboles no sobreajustan, solo cuestan tiempo). Más el peso de la clase positiva.
+árboles no sobreajustan, solo cuestan tiempo). (Número de árboles SUSTITUIDO: ver la entrada siguiente.) Más el peso de la clase positiva.
+
+**2026-11-28 · Random Forest: 50 árboles en lugar de 100.** En la prueba piloto
+(5 intentos, Base completo) tardaba 223 s por intento: unas 19 h para N = 100 y 3
+semillas, más que cualquier GBDT siendo solo un modelo de referencia. Con 50
+árboles el coste se reduce a la mitad. A cambio, las puntuaciones son algo más
+ruidosas, lo que puede costar unas milésimas de recall. Se descartaron submuestrear
+filas por árbol (`max_samples`) y recortar `min_samples_leaf`.
 
 ## Análisis exploratorio
 
