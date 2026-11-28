@@ -248,3 +248,20 @@ paquete implementa el modelo con sus propios módulos (`LinearEmbeddings`,
 `CategoricalEmbeddings` con sesgo, `_CLSEmbedding`) y sus propios grupos de
 weight decay (`make_parameter_groups`: sin decay en embeddings, normalizaciones y
 sesgos). Es la implementación oficial que se usa.
+
+## Entorno de Kaggle
+
+Diagnóstico ejecutado por el autor en un notebook de Kaggle el 2026-11-28, sin
+acelerador seleccionado (por eso PyTorch aparece en su versión para CPU):
+
+- Python 3.13.18.
+- `torch` 2.11.0+cpu (sin GPU). Pendiente: repetir con GPU para ver la versión con CUDA.
+- Preinstalados: numpy 2.1.3, pandas 2.3.3, scikit-learn 1.6.1, xgboost 3.4.1,
+  lightgbm 4.6.0, optuna 5.1.0, pyyaml 6.0.3. No instalados: tabm,
+  rtdl_num_embeddings, rtdl_revisiting_models.
+- Ruta del dataset: `/kaggle/input/datasets/sgpjesus/bank-account-fraud-dataset-neurips-2022/Base.csv`
+  (y las cinco variantes).
+- Aceleradores ofrecidos: GPU T4 ×2 y TPU v5e-8.
+
+Nota: la T4 no admite bf16, así que el AMP del código oficial de TabM (que solo
+se activa con bf16) no se activaría en ella.

@@ -285,6 +285,20 @@ sigmoide de su diferencia); (4) mismo preprocesado que las otras redes
 (`prepare_nn`): cuantiles sin el ruido de su `lib/data.py`, y binarias e
 indicadores de ausencia como categóricas con embedding.
 
+## Kaggle
+
+**2026-11-28 · PyTorch: el preinstalado en Kaggle, con su versión registrada.**
+`requirements.txt` ya no incluye `torch`: en local se instala desde
+`requirements-dev.txt` (2.15.0, CPU) y en Kaggle se usa el suyo, compilado para
+su GPU y su CUDA. Reinstalarlo supondría más de 2 GB por sesión y el riesgo de
+romper el acceso a la GPU. Cada intento de la búsqueda guarda las versiones de
+Python, PyTorch y CUDA, la GPU y el sistema operativo (`environment` en SQLite).
+Los resultados de las redes salen todos de Kaggle.
+
+**2026-11-28 · Rutas de Kaggle en `configs/kaggle.yaml`.** Dataset en
+`/kaggle/input/datasets/sgpjesus/bank-account-fraud-dataset-neurips-2022` y
+resultados en `/kaggle/working/results`.
+
 ## Análisis exploratorio
 
 **2026-10-19 · PSI programado a mano**, sin librería externa. Variables con 20

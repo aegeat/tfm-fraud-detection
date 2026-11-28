@@ -1,0 +1,6 @@
+# Configuración para ejecutar en Kaggle (lanzador en scripts/kaggle_launcher.md).
+# Rutas absolutas de Kaggle: el dataset se añade como "Input" del notebook y
+# los resultados se escriben en /kaggle/working, que se puede descargar.
+
+data_dir: /kaggle/input/datasets/sgpjesus/bank-account-fraud-dataset-neurips-2022
+results_dir: /kaggle/working/results

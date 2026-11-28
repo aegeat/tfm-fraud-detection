@@ -6,14 +6,34 @@ Criterio: recall al 5 % de FPR en validación. El estudio se guarda en SQLite
 (results/optuna/<modelo>.db); si ya existe, la búsqueda continúa donde se quedó.
 """
 import argparse
+import os
+import platform
 import time
 
 import optuna
+import torch
 
 from src.config import load_config, resolve_path
 from src.data import load_data, missing_to_nan, split_by_month
 from src.metrics import auc_pr, recall_at_threshold, threshold_at_fpr
 from src.models import MODELS, prepare_data
+
+
+def environment_info():
+    """Versiones y hardware con los que se ejecuta cada intento (reproducibilidad).
+
+    Se guarda en cada intento, porque una búsqueda puede continuar en otra sesión
+    o en otra máquina.
+    """
+    gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+    return {
+        "python": platform.python_version(),
+        "torch": torch.__version__,
+        "cuda": torch.version.cuda,
+        "gpu": gpu,
+        "platform": platform.platform(),  # sistema operativo (no el nombre del equipo)
+        "cpu_count": os.cpu_count(),
+    }
 
 
 def run_search(model_name, data, n_trials, seed, storage=None):
@@ -29,6 +49,7 @@ def run_search(model_name, data, n_trials, seed, storage=None):
         start = time.perf_counter()
         model = module.train(params, data, seed)
         trial.set_user_attr("train_seconds", time.perf_counter() - start)
+        trial.set_user_attr("environment", environment_info())
 
         scores = module.predict(model, data["X_val"])
         threshold = threshold_at_fpr(data["y_val"], scores)

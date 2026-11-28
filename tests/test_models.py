@@ -106,3 +106,11 @@ def test_ft_transformer_uses_official_parameter_groups():
     assert no_decay["weight_decay"] == 0.0 and decay["weight_decay"] == 0.1
     assert any(n.startswith("cat_embeddings") for n in no_decay_names)  # embeddings sin decay
     assert all("embeddings" not in names[id(p)] for p in decay["params"])
+
+
+def test_search_records_environment(tmp_path):
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    data = prepare_data("logreg", make_frame(300, 0), make_frame(100, 1), make_frame(100, 2))
+    study = run_search("logreg", data, n_trials=1, seed=0)
+    env = study.trials[0].user_attrs["environment"]
+    assert env["torch"] and env["python"] and "gpu" in env

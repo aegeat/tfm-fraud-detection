@@ -8,8 +8,8 @@ xgboost==3.4.1
 lightgbm==4.7.0
 scikit-learn==1.9.1
 
-# Redes neuronales
-torch==2.15.0
+# Redes neuronales (PyTorch va aparte: en local, en requirements-dev.txt; en
+# Kaggle se usa el preinstalado, compilado para su GPU. Ver docs/decisiones.md)
 tabm==0.0.3
 rtdl_num_embeddings==0.0.12
 rtdl_revisiting_models==0.0.2

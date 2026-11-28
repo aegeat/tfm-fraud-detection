@@ -1,5 +1,9 @@
-# Dependencias solo para desarrollo en local (no se instalan en Kaggle)
+# Entorno local (Windows, CPU). En Kaggle solo se instala requirements.txt
 -r requirements.txt
 
+# PyTorch para CPU (en Kaggle se usa el suyo, con CUDA)
+torch==2.15.0
+
+# Desarrollo
 ipykernel==7.4.0
 pytest==9.2.0
