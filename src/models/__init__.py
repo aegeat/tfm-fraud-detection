@@ -7,11 +7,14 @@
 
 Así la búsqueda, la evaluación y el bootstrap tratan igual a los 7 modelos.
 """
-from src.models import logreg
+from src.models import lightgbm_model, logreg, rf, xgboost_model
 from src.preprocessing import TARGET
 
 MODELS = {
     "logreg": logreg,
+    "rf": rf,
+    "xgboost": xgboost_model,
+    "lightgbm": lightgbm_model,
 }
 
 

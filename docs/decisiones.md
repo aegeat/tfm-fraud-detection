@@ -133,6 +133,18 @@ herencia (más abstracción para lo mismo) y los envoltorios de sklearn para las
 redes (ocultan el bucle de PyTorch). El preprocesado se hace una vez por modelo
 (`prepare_data`) y lo reutilizan todos los intentos.
 
+**2026-11-28 · Parada temprana con validación (mes 5) en GBDT y redes.** El número
+de árboles (y de épocas) lo fija la parada temprana, no Optuna: no gasta intentos
+y las dos familias reciben el mismo trato. Limitación: validación se usa para
+parar, elegir hiperparámetros y fijar el umbral, así que sus métricas son algo
+optimistas (igual para todos); el test no se ve afectado.
+
+**2026-11-28 · La parada temprana vigila el AUC-PR de validación.** Es de
+ordenación, se centra en la clase positiva y no depende del peso de clase; el
+recall al 5 % de FPR oscila demasiado entre rondas y el log loss mide calibración.
+Máximo de 2.000 árboles y paciencia de 50 rondas (`src/models/common.py`). Random
+Forest no usa parada temprana: sus árboles son independientes.
+
 ## Análisis exploratorio
 
 **2026-10-19 · PSI programado a mano**, sin librería externa. Variables con 20
