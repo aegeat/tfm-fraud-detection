@@ -1,7 +1,16 @@
 """Tests de src/metrics.py."""
 import numpy as np
 
-from src.metrics import auc_pr, fpr_at_threshold, fpr_ratio, recall_at_threshold, threshold_at_fpr
+from src.metrics import (
+    auc_pr,
+    brier,
+    calibrate,
+    fit_calibrator,
+    fpr_at_threshold,
+    fpr_ratio,
+    recall_at_threshold,
+    threshold_at_fpr,
+)
 
 
 def test_threshold_fpr_strictly_below_target():
@@ -47,3 +56,30 @@ def test_fpr_ratio_min_over_max():
     group = np.array([True] * 4 + [False] * 4)
     assert fpr_ratio(y, scores, 0.5, group) == 0.5
     assert fpr_ratio(y, scores, 0.5, ~group) == 0.5  # simétrico
+
+
+def test_calibration_undoes_positive_class_weight():
+    # Probabilidades reales ~1 % de media; el "modelo" las infla como lo haría un
+    # peso de 20 en la clase positiva (desplaza el logit en log(20))
+    rng = np.random.default_rng(0)
+    true_p = 1 / (1 + np.exp(-rng.normal(-5, 1.2, 200_000)))
+    y = rng.binomial(1, true_p)
+    inflated = 1 / (1 + np.exp(-(np.log(true_p / (1 - true_p)) + np.log(20))))
+
+    half = len(y) // 2  # primera mitad: "validación"; segunda: "test"
+    calibrator = fit_calibrator(y[:half], inflated[:half])
+    calibrated = calibrate(calibrator, inflated[half:])
+
+    assert brier(y[half:], calibrated) < brier(y[half:], inflated[half:])
+    assert np.isclose(brier(y[half:], calibrated), brier(y[half:], true_p[half:]), rtol=0.01)
+    assert np.isclose(calibrated.mean(), y[half:].mean(), rtol=0.1)
+    # mismo orden que las puntuaciones originales
+    order = np.argsort(inflated[half:])
+    assert np.all(np.diff(calibrated[order]) >= 0)
+
+
+def test_calibration_handles_exact_zero_and_one():
+    y = np.array([0, 0, 1, 0, 1, 1])
+    scores = np.array([0.0, 0.0, 0.4, 0.6, 1.0, 1.0])
+    probs = calibrate(fit_calibrator(y, scores), scores)
+    assert np.all(np.isfinite(probs)) and np.all((probs > 0) & (probs < 1))

@@ -1,6 +1,7 @@
 """Métricas de evaluación. Convención: puntuación >= umbral se marca como fraude."""
 import numpy as np
-from sklearn.metrics import average_precision_score, roc_curve
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score, brier_score_loss, roc_curve
 
 TARGET_FPR = 0.05
 
@@ -49,3 +50,29 @@ def fpr_ratio(y_true, scores, threshold, group):
     fpr_a = fpr_at_threshold(y_true[group], scores[group], threshold)
     fpr_b = fpr_at_threshold(y_true[~group], scores[~group], threshold)
     return min(fpr_a, fpr_b) / max(fpr_a, fpr_b)
+
+
+def _logit(scores, eps=1e-6):
+    """Logit de una probabilidad. Se recorta para evitar infinitos con 0 o 1
+    exactos (Random Forest los produce)."""
+    p = np.clip(np.asarray(scores, dtype=float), eps, 1 - eps)
+    return np.log(p / (1 - p)).reshape(-1, 1)
+
+
+def fit_calibrator(y_true, scores):
+    """Ajusta Platt scaling: regresión logística sin regularizar sobre el logit.
+
+    Se ajusta con validación. Aprende 2 parámetros (escala y desplazamiento del
+    logit), justo la deformación que introduce el peso de la clase positiva.
+    """
+    return LogisticRegression(C=np.inf).fit(_logit(scores), y_true)
+
+
+def calibrate(calibrator, scores):
+    """Probabilidades calibradas. Conserva el orden de las puntuaciones."""
+    return calibrator.predict_proba(_logit(scores))[:, 1]
+
+
+def brier(y_true, probs):
+    """Brier score: error cuadrático medio entre probabilidad y resultado."""
+    return brier_score_loss(y_true, probs)

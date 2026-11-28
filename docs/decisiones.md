@@ -145,3 +145,17 @@ de FPR. Convención: puntuación >= umbral es fraude. Se usa `roc_curve` con
 interpolar. La regla del trapecio es optimista en el espacio precisión-recall,
 más aún con un ~1 % de positivos (Davis y Goadrich, 2006). En la memoria hay que
 indicar que "AUC-PR" se calcula así.
+
+**2026-11-28 · Brier sobre probabilidades calibradas con validación.** La
+ponderación de la clase positiva infla las probabilidades, y el peso es un
+hiperparámetro: el Brier de la salida directa compararía pesos, no modelos. La
+calibración se ajusta con el mes 5 y se aplica al test. Recall y AUC-PR se siguen
+calculando con las puntuaciones originales.
+
+**2026-11-28 · Calibración con Platt scaling sobre el logit.** Regresión logística
+sin regularizar de una variable (2 parámetros), igual para los 7 modelos. Corrige
+el desplazamiento del logit que causa el peso de la clase positiva y apenas puede
+sobreajustarse con ~1.400 fraudes en validación; la isotónica sí. Las puntuaciones
+se recortan a [1e-6, 1 - 1e-6] antes del logit (Random Forest da 0 y 1 exactos).
+Limitación: la tasa de fraude sube en test, así que las probabilidades calibradas
+quedan algo bajas; afecta por igual a todos los modelos.
