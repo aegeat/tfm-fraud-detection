@@ -22,3 +22,11 @@ def suggest_optional_loguniform(trial, name, low, high):
     if trial.suggest_categorical(f"use_{name}", [False, True]):
         return trial.suggest_float(name, low, high, log=True)
     return 0.0
+
+
+def suggest_optional_uniform(trial, name, low, high):
+    """Devuelve 0 o un valor uniforme en [low, high] (distribución "?uniform" de
+    los autores de TabM; p. ej. dropout: sin dropout, o un valor entre 0 y 0,5)."""
+    if trial.suggest_categorical(f"use_{name}", [False, True]):
+        return trial.suggest_float(name, low, high)
+    return 0.0

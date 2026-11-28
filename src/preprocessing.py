@@ -97,22 +97,24 @@ def prepare_logreg(train, val, test):
 class NNSplit(NamedTuple):
     """Entradas de una partición para las redes."""
 
-    X_num: np.ndarray  # float32 (n, d_num): cuantiles + indicadores de ausencia + binarias
-    X_cat: np.ndarray  # int64 (n, n_cat): índices de categoría; 0 = desconocida
+    X_num: np.ndarray  # float32 (n, n_continuas): cuantiles
+    X_cat: np.ndarray  # int64 (n, 5 + 6 + 6): categóricas, indicadores de ausencia y binarias
 
 
 def prepare_nn(train, val, test, n_quantiles=1000):
     """Prepara las entradas de MLP, TabM y FT-Transformer (mismo tratamiento).
 
-    - Numéricas continuas/discretas: QuantileTransformer a normal ajustado con train
-      (sin submuestreo, para que sea determinista). Los NaN se conservan al
-      transformar y se rellenan con 0, el centro de la normal.
-    - Indicadores de ausencia 0/1 explícitos, para que la red distinga un 0 real
-      de un ausente. Binarias: tal cual.
-    - Categóricas: índice entero 1..k según train; 0 queda reservado para
-      "desconocida" (categoría no vista en train). Los embeddings lo usan.
-    Devuelve (train, val, test, cardinalities): tres NNSplit y el tamaño de la
-    tabla de embeddings de cada categórica (k + 1, contando el 0).
+    - X_num, numéricas continuas/discretas: QuantileTransformer a normal ajustado
+      con train (sin submuestreo, para que sea determinista). Los NaN se conservan
+      al transformar y se rellenan con 0, el centro de la normal.
+    - X_cat, todo lo discreto, como índices enteros (los modelos lo pasan a one-hot):
+      - categóricas: 1..k según train; 0 reservado para "desconocida";
+      - indicadores de ausencia 0/1, para que la red distinga un 0 real de un ausente;
+      - binarias 0/1.
+      Indicadores y binarias van en X_cat, y no en X_num, como en el código oficial
+      de TabM: así no pasan por los embeddings de numéricas.
+    Devuelve (train, val, test, cardinalities): tres NNSplit y el número de valores
+    posibles de cada columna de X_cat (k + 1 en las categóricas; 2 en las 0/1).
     """
     X_train, X_val, X_test = (split_features_target(df)[0] for df in (train, val, test))
     continuous = [c for c in X_train.columns if c not in CATEGORICAL_COLUMNS + BINARY_COLUMNS]
@@ -127,15 +129,16 @@ def prepare_nn(train, val, test, n_quantiles=1000):
     )
 
     def transform(X):
-        num = np.nan_to_num(quantile.transform(X[continuous]), nan=0.0)
+        X_num = np.nan_to_num(quantile.transform(X[continuous]), nan=0.0).astype(np.float32)
+        # unknown_value=-1 -> tras sumar 1 queda en 0; las conocidas pasan a 1..k
+        categorical = ordinal.transform(X[CATEGORICAL_COLUMNS]) + 1
         missing = X[MISSING_COLUMNS].isna().to_numpy()
         binary = X[BINARY_COLUMNS].to_numpy()
-        X_num = np.hstack([num, missing, binary]).astype(np.float32)
-        # unknown_value=-1 -> tras sumar 1 queda en 0; las conocidas pasan a 1..k
-        X_cat = (ordinal.transform(X[CATEGORICAL_COLUMNS]) + 1).astype(np.int64)
+        X_cat = np.hstack([categorical, missing, binary]).astype(np.int64)
         return NNSplit(X_num, X_cat)
 
     cardinalities = [len(cats) + 1 for cats in ordinal.categories_]
+    cardinalities += [2] * (len(MISSING_COLUMNS) + len(BINARY_COLUMNS))
     return transform(X_train), transform(X_val), transform(X_test), cardinalities
 
 

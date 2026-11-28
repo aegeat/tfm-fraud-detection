@@ -8,6 +8,11 @@ xgboost==3.4.1
 lightgbm==4.7.0
 scikit-learn==1.9.1
 
+# Redes neuronales
+torch==2.15.0
+tabm==0.0.3
+rtdl_num_embeddings==0.0.12
+
 # Búsqueda de hiperparámetros
 optuna==5.1.0
 

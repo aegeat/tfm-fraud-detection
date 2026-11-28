@@ -206,6 +206,47 @@ semillas, más que cualquier GBDT siendo solo un modelo de referencia. Con 50
 ruidosas, lo que puede costar unas milésimas de recall. Se descartaron submuestrear
 filas por árbol (`max_samples`) y recortar `min_samples_leaf`.
 
+**2026-11-28 · MLP y TabM: categóricas en one-hot dentro del modelo.** El paquete
+oficial `tabm` (0.0.3) codifica las categóricas con one-hot internamente, no con
+embeddings explícitos. Para usar TabM tal cual lo publican sus autores, y que el
+MLP reciba el mismo tratamiento, el MLP hace lo mismo. Un one-hot seguido de una
+capa lineal equivale a un embedding aprendido (cada categoría selecciona una
+columna de pesos), así que la red sigue aprendiendo la representación; con 3-8
+categorías por variable no se pierde capacidad. FT-Transformer usa los embeddings
+de su implementación oficial. `prepare_nn` ya da lo que espera TabM: índices
+0..k y cardinalidades (el 0 de "desconocida" es una categoría más).
+
+**2026-11-28 · MLP: implementación propia en PyTorch.** No entra en el contraste y
+es una arquitectura trivial; se escribe a mano por transparencia. Comparte
+entradas y bucle de entrenamiento con TabM.
+
+**2026-11-28 · Redes: indicadores de ausencia y binarias pasan a X_cat.** Sustituye
+la composición de X_num del 2026-11-28. Como en el código oficial de TabM
+(`paper/bin/model.py`), las variables 0/1 van con las categóricas (one-hot) y no
+pasan por los embeddings de numéricas. X_num queda con las 18 continuas; X_cat
+con 5 categóricas + 6 indicadores + 6 binarias (cardinalidad 2).
+
+**2026-11-28 · TabM y MLP con embeddings lineales por tramos** (`PiecewiseLinearEmbeddings`
+de `rtdl_num_embeddings`, versión "B", sin ReLU final, como el código oficial).
+Es la versión con la que los autores obtienen el mejor rendimiento: la hipótesis
+compara cada contendiente en su mejor versión oficial. Los intervalos se calculan
+con los cuantiles de train (sin árboles), como en sus configuraciones.
+
+**2026-11-28 · Entrenamiento de las redes: configuración oficial de TabM**
+(`paper/exp/*-piecewiselinear/covtype2/0-tuning.toml`): AdamW, lotes de 1.024,
+recorte del gradiente a norma 1, épocas sin límite y paciencia de 16 épocas,
+entropía cruzada con dos salidas, sin programación de la tasa de aprendizaje y
+sin weight decay en sesgos ni embeddings. Se toma covtype2 por ser el dataset de
+tamaño más parecido a BAF (en adult, de 48.000 filas, usan lotes de 256). La
+parada temprana vigila el AUC-PR de validación (ellos, su métrica de cada
+dataset), como los GBDT. Sin precisión mixta por ahora (solo afecta a la GPU).
+
+**2026-11-28 · Espacio de búsqueda del MLP: `mlp-piecewiselinear` de covtype2.**
+`lr` logU[3e-5; 1e-3], `weight_decay` {0, logU[1e-4; 0,1]}, `n_blocks` entero
+[1, 5], `d_block` entero [64, 1024] de 16 en 16, `dropout` {0, U[0; 0,5]},
+`d_embedding` entero [8, 32] de 4 en 4, `n_bins` entero [2, 128]. Más el peso de
+la clase positiva.
+
 ## Análisis exploratorio
 
 **2026-10-19 · PSI programado a mano**, sin librería externa. Variables con 20
