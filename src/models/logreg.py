@@ -1,9 +1,18 @@
 """Regresión logística (modelo de referencia)."""
 from sklearn.linear_model import LogisticRegression
 
+from src.models.common import suggest_pos_weight
 from src.preprocessing import prepare_logreg as prepare  # noqa: F401 (parte de la interfaz)
 
 DEFAULT_PARAMS = {"C": 1.0, "pos_weight": 1.0}
+
+
+def suggest_params(trial):
+    """Espacio de búsqueda (propio: los artículos de referencia no lo cubren)."""
+    return {
+        "C": trial.suggest_float("C", 1e-4, 1e2, log=True),
+        "pos_weight": suggest_pos_weight(trial),
+    }
 
 
 def train(params, data, seed):

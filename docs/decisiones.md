@@ -142,8 +142,41 @@ optimistas (igual para todos); el test no se ve afectado.
 **2026-11-28 · La parada temprana vigila el AUC-PR de validación.** Es de
 ordenación, se centra en la clase positiva y no depende del peso de clase; el
 recall al 5 % de FPR oscila demasiado entre rondas y el log loss mide calibración.
-Máximo de 2.000 árboles y paciencia de 50 rondas (`src/models/common.py`). Random
+Máximo de 2.000 árboles y paciencia de 50 rondas (SUSTITUIDO el mismo día por 4.000 y 200; ver "Búsqueda de hiperparámetros"). Random
 Forest no usa parada temprana: sus árboles son independientes.
+
+## Búsqueda de hiperparámetros
+
+**2026-11-28 · Espacios de búsqueda tomados de los autores de FT-Transformer y TabM.**
+Misma fuente externa para GBDT y redes, para que ninguna familia salga favorecida
+por cómo se eligieron sus rangos. El artículo de TabM no publica los espacios de
+los GBDT: reutiliza los del repositorio oficial de TabR (`yandex-research/tabular-dl-tabr`,
+`exp/xgboost_/adult/2-tuning.toml` y `exp/lightgbm_/adult/2-tuning.toml`), que son
+los que se usan aquí:
+- XGBoost: `colsample_bytree` U[0,5; 1], `gamma` {0, logU[0,001; 100]}, `lambda`
+  {0, logU[0,1; 10]}, `learning_rate` logU[0,001; 1], `max_depth` entero [3, 14],
+  `min_child_weight` logU[0,0001; 100], `subsample` U[0,5; 1].
+- LightGBM: `feature_fraction` U[0,5; 1], `lambda_l2` {0, logU[0,1; 10]},
+  `learning_rate` logU[0,001; 1], `num_leaves` entero [4, 768],
+  `min_sum_hessian_in_leaf` logU[0,0001; 100], `bagging_fraction` U[0,5; 1].
+
+Adaptaciones: (1) se añade el peso de la clase positiva; (2) categóricas nativas
+en vez de one-hot, como fija el diseño del TFM; (3) `bagging_freq = 1` en LightGBM,
+necesario para que `bagging_fraction` tenga efecto. Pendiente de verificar que el
+apéndice del artículo de TabR coincide con esos archivos.
+
+**2026-11-28 · Estudios de Optuna en SQLite, reanudables.** Un archivo por modelo en
+`results/optuna/`; al relanzar, la búsqueda continúa hasta completar los intentos
+(útil con los límites de sesión de Kaggle). Cada intento guarda el recall, el
+AUC-PR, los hiperparámetros y los segundos de entrenamiento. Las pruebas con
+submuestra (`--sample-frac`) van a un archivo aparte.
+
+**2026-11-28 · GBDT: máximo de 4.000 árboles y paciencia de 200 rondas**
+(`src/models/common.py`). Sustituye a 2.000 y 50. Son los valores de la fuente de
+los espacios de búsqueda: su rango de tasa de aprendizaje baja hasta 0,001 y con
+un tope de 2.000 árboles esos intentos no convergerían, lo que perjudicaría a los
+GBDT. Coste medido en local (8 núcleos, Base completo): XGBoost 0,16-0,46 s por
+ronda según la profundidad; LightGBM 0,08-0,17 s según el número de hojas.
 
 ## Análisis exploratorio
 

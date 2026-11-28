@@ -3,6 +3,7 @@
     prepare(train, val, test) -> X_train, X_val, X_test, [extras...]
     train(params, data, seed) -> modelo entrenado
     predict(model, X)         -> puntuaciones (probabilidad de fraude)
+    suggest_params(trial)     -> hiperparámetros de un intento de Optuna
     DEFAULT_PARAMS            -> hiperparámetros por defecto
 
 Así la búsqueda, la evaluación y el bootstrap tratan igual a los 7 modelos.

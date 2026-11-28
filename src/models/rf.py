@@ -1,9 +1,21 @@
 """Random Forest (modelo de referencia)."""
 from sklearn.ensemble import RandomForestClassifier
 
+from src.models.common import suggest_pos_weight
 from src.preprocessing import prepare_rf as prepare  # noqa: F401 (parte de la interfaz)
 
-DEFAULT_PARAMS = {"n_estimators": 100, "min_samples_leaf": 20, "max_features": "sqrt", "pos_weight": 1.0}
+N_ESTIMATORS = 100  # fijo: más árboles no sobreajustan, solo cuestan tiempo
+
+DEFAULT_PARAMS = {"min_samples_leaf": 20, "max_features": "sqrt", "pos_weight": 1.0}
+
+
+def suggest_params(trial):
+    """Espacio de búsqueda (propio: los artículos de referencia no lo cubren)."""
+    return {
+        "min_samples_leaf": trial.suggest_int("min_samples_leaf", 1, 200, log=True),
+        "max_features": trial.suggest_float("max_features", 0.1, 0.6),
+        "pos_weight": suggest_pos_weight(trial),
+    }
 
 
 def train(params, data, seed):
@@ -13,7 +25,7 @@ def train(params, data, seed):
     añadir más no sobreajusta, solo cuesta tiempo.
     """
     model = RandomForestClassifier(
-        n_estimators=params["n_estimators"],
+        n_estimators=N_ESTIMATORS,
         min_samples_leaf=params["min_samples_leaf"],
         max_features=params["max_features"],
         class_weight={0: 1.0, 1: params["pos_weight"]},

@@ -8,5 +8,8 @@ xgboost==3.4.1
 lightgbm==4.7.0
 scikit-learn==1.9.1
 
+# Búsqueda de hiperparámetros
+optuna==5.1.0
+
 # Figuras
 matplotlib==3.11.2
