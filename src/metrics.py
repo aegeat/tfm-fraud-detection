@@ -1,0 +1,30 @@
+"""Métricas de evaluación. Convención: puntuación >= umbral se marca como fraude."""
+import numpy as np
+from sklearn.metrics import roc_curve
+
+TARGET_FPR = 0.05
+
+
+def threshold_at_fpr(y_true, scores, target_fpr=TARGET_FPR):
+    """Umbral cuyo FPR es el mayor estrictamente por debajo de `target_fpr`.
+
+    Replica el código oficial de BAF (ver docs/datos.md). Si varios umbrales dan
+    ese mismo FPR, se toma el menor, que es el de mayor recall.
+    `drop_intermediate=False` conserva todos los escalones de la curva ROC, para
+    no saltarse el FPR exacto que buscamos.
+    """
+    fprs, _, thresholds = roc_curve(y_true, scores, drop_intermediate=False)
+    best_fpr = fprs[fprs < target_fpr].max()
+    return np.min(thresholds[fprs == best_fpr])
+
+
+def recall_at_threshold(y_true, scores, threshold):
+    """Fracción de fraudes con puntuación >= umbral."""
+    y_true, scores = np.asarray(y_true), np.asarray(scores)
+    return np.mean(scores[y_true == 1] >= threshold)
+
+
+def fpr_at_threshold(y_true, scores, threshold):
+    """Fracción de legítimos con puntuación >= umbral."""
+    y_true, scores = np.asarray(y_true), np.asarray(scores)
+    return np.mean(scores[y_true == 0] >= threshold)

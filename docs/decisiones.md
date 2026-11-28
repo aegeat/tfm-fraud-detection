@@ -74,6 +74,13 @@ scikit-learn admite NaN en Random Forest desde la versión 1.4.
 **2026-11-28 · Random Forest implementado como `prepare_rf`** (la decisión del
 18-nov no tenía código). Reutiliza `prepare_gbdt` y convierte las categorías a
 códigos enteros; una categoría no vista en train queda como NaN, igual que en GBDT.
+Dos limitaciones asumidas: (1) el código impone un orden alfabético sin sentido y el
+árbol puede hacer cortes del tipo "código <= 2"; aislar una categoría exige varios
+cortes, menos eficiente que un tratamiento categórico propio, pero en BAF hay pocas
+categorías y RF es solo modelo de referencia. (2) Las categóricas no tienen NaN en
+train, así que el árbol no aprende qué hacer con un ausente ahí; scikit-learn envía
+la muestra a la rama con más ejemplos. Es irrelevante si val y test no traen
+categorías nuevas (comprobado en Base: no las traen).
 
 **2026-11-18 · Redes: numéricas con transformación por cuantiles a una normal**
 (`QuantileTransformer`). Es la que usan los autores de FT-Transformer y TabM en sus
@@ -125,8 +132,11 @@ versión inicial, con deciles para todo, daba PSI = 0 en todas las binarias.
 **2026-11-02 · Las decisiones de preprocesado se apoyan en train y val, no en
 test.** El test se reserva para la evaluación final.
 
-## Pendiente de decidir
+## Evaluación
 
-- **Cálculo del umbral al 5 % de FPR.** El código oficial toma el FPR más alto
-  estrictamente por debajo del 5 % (ver `docs/datos.md`). Decidir si se replica
-  igual.
+**2026-11-28 · Umbral al 5 % de FPR: se replica el código oficial de BAF.** El
+umbral cuyo FPR es el mayor estrictamente por debajo del 5 %; con empates, el
+menor umbral (más recall). Comparable con el paper y nunca supera el presupuesto
+de FPR. Convención: puntuación >= umbral es fraude. Se usa `roc_curve` con
+`drop_intermediate=False` para no perder escalones. Ver `threshold_at_fpr` en
+`src/metrics.py`.
