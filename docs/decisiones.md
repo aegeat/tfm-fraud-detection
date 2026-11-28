@@ -171,12 +171,33 @@ apéndice del artículo de TabR coincide con esos archivos.
 AUC-PR, los hiperparámetros y los segundos de entrenamiento. Las pruebas con
 submuestra (`--sample-frac`) van a un archivo aparte.
 
-**2026-11-28 · GBDT: máximo de 4.000 árboles y paciencia de 200 rondas**
+**2026-11-28 · GBDT: máximo de 4.000 árboles y paciencia de 200 rondas (SUSTITUIDA por la entrada siguiente)**
 (`src/models/common.py`). Sustituye a 2.000 y 50. Son los valores de la fuente de
 los espacios de búsqueda: su rango de tasa de aprendizaje baja hasta 0,001 y con
 un tope de 2.000 árboles esos intentos no convergerían, lo que perjudicaría a los
 GBDT. Coste medido en local (8 núcleos, Base completo): XGBoost 0,16-0,46 s por
 ronda según la profundidad; LightGBM 0,08-0,17 s según el número de hojas.
+
+**2026-11-28 · GBDT: máximo de 3.000 árboles, paciencia de 100 rondas y tasa de
+aprendizaje mínima de 0,003.** Punto medio, elegido por el autor por coste, entre
+la configuración inicial (2.000 y 50) y la de la fuente (4.000 y 200): con la de
+la fuente la búsqueda de los dos GBDT se estimaba en unas 70 h en local con 100
+intentos y 3 semillas. Al bajar el tope de árboles se sube el mínimo de la tasa de
+aprendizaje de 0,001 a 0,003 (media geométrica de 0,001 y 0,01, porque el rango es
+logarítmico), para que los intentos de tasa baja puedan converger. Es una
+desviación respecto a la fuente y hay que declararla en la memoria. El resto de
+rangos no cambia.
+
+**2026-11-28 · Peso de la clase positiva: log-uniforme entre 1 y 100, igual para los
+7 modelos.** Va desde no ponderar (1) hasta equilibrar las clases (~99 legítimos
+por fraude en train). La escala logarítmica explora igual cada orden de magnitud.
+Si en la piloto los mejores intentos se pegan a 100, se revisará el límite.
+
+**2026-11-28 · Regresión logística y Random Forest: rangos propios.** La fuente de
+los espacios no incluye estos modelos y no entran en el contraste. Rangos
+estándar: logística, `C` logU[1e-4; 100]; Random Forest, `min_samples_leaf`
+entero log [1, 200] y `max_features` U[0,1; 0,6], con 100 árboles fijos (más
+árboles no sobreajustan, solo cuestan tiempo). Más el peso de la clase positiva.
 
 ## Análisis exploratorio
 

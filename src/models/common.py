@@ -1,7 +1,7 @@
 """Constantes compartidas por los modelos con parada temprana (ver docs/decisiones.md)."""
 
-MAX_ROUNDS = 4000  # máximo de árboles (valor de los autores de TabR/TabM)
-PATIENCE = 200  # rondas sin mejorar el AUC-PR de validación antes de parar
+MAX_ROUNDS = 3000  # máximo de árboles (los autores de TabR/TabM usan 4000)
+PATIENCE = 100  # rondas sin mejorar el AUC-PR de validación antes de parar (los autores usan 200)
 
 # Rango del peso de la clase positiva, común a todos los modelos. En train hay
 # unos 99 legítimos por fraude: 1 = sin ponderar, 100 = clases equilibradas.

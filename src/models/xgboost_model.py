@@ -14,7 +14,7 @@ def suggest_params(trial):
         "colsample_bytree": trial.suggest_float("colsample_bytree", 0.5, 1.0),
         "gamma": suggest_optional_loguniform(trial, "gamma", 0.001, 100.0),
         "reg_lambda": suggest_optional_loguniform(trial, "reg_lambda", 0.1, 10.0),
-        "learning_rate": trial.suggest_float("learning_rate", 0.001, 1.0, log=True),
+        "learning_rate": trial.suggest_float("learning_rate", 0.003, 1.0, log=True),
         "max_depth": trial.suggest_int("max_depth", 3, 14),
         "min_child_weight": trial.suggest_float("min_child_weight", 0.0001, 100.0, log=True),
         "subsample": trial.suggest_float("subsample", 0.5, 1.0),
