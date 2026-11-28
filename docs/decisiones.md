@@ -2,7 +2,8 @@
 
 Decisiones tomadas durante el desarrollo que no venían fijadas de antemano en el
 planteamiento del TFM, con el motivo de cada una. Las decisiones sobre los datos
-se detallan con su evidencia en `docs/datos.md`; aquí se resumen.
+se detallan con su evidencia en `docs/datos.md`, y lo verificado en fuentes
+externas (artículos, repositorios oficiales), en `docs/fuentes.md`; aquí se resumen.
 
 Para añadir una decisión: fecha, qué se decide y por qué, en dos o tres líneas.
 Si una decisión cambia, no se borra: se marca como sustituida y se añade la nueva.
@@ -246,6 +247,26 @@ dataset), como los GBDT. Sin precisión mixta por ahora (solo afecta a la GPU).
 [1, 5], `d_block` entero [64, 1024] de 16 en 16, `dropout` {0, U[0; 0,5]},
 `d_embedding` entero [8, 32] de 4 en 4, `n_bins` entero [2, 128]. Más el peso de
 la clase positiva.
+
+**2026-11-28 · TabM: paquete oficial `tabm` 0.0.3, versión `arch_type = "tabm"`
+con k = 32**, espacio de búsqueda de `tabm-piecewiselinear` (covtype2) más el peso
+de la clase positiva: `lr` logU[1e-4; 3e-3], `n_blocks` entero [1, 4]; el resto,
+igual que el MLP. Entrenamiento como el oficial: lotes independientes por
+submodelo, pérdida media de los k submodelos y predicción como media de sus
+probabilidades. Ver `docs/fuentes.md`.
+
+**2026-11-28 · Redes: grupos de weight decay exactamente como el código oficial.**
+Sustituye a la versión inicial del MLP, que quitaba el weight decay a todo el
+módulo de embeddings. El oficial solo lo quita a los sesgos y al `linear0` de
+los embeddings por tramos; la parte por tramos sí lo lleva.
+
+Coste medido en local (CPU de 8 núcleos, Base completo, configuración por
+defecto: 2 bloques de 256): 764 s por época. Con decenas de épocas por intento,
+TabM solo es viable en GPU. El MLP, con 3 bloques de 256: 32 s por época.
+
+**2026-11-28 · Redes: lotes por indexación directa, sin DataLoader.** Los datos
+caben en memoria (y en la GPU); indexar los tensores es más rápido y permite los
+lotes independientes de cada submodelo de TabM. Es lo que hace el código oficial.
 
 ## Análisis exploratorio
 

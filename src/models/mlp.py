@@ -84,7 +84,7 @@ def train(params, data, seed, max_epochs=None):
         params["d_block"],
         params["dropout"],
     )
-    return train_nn(model, data, params, seed, no_decay_modules=[model.num_embeddings], max_epochs=max_epochs)
+    return train_nn(model, data, params, seed, max_epochs=max_epochs)
 
 
 def predict(model, X):

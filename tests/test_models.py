@@ -1,12 +1,20 @@
 """Tests de la interfaz común de los modelos (src/models)."""
 import numpy as np
 import optuna
+import torch
 import pandas as pd
 import pytest
 
 from src.models import MODELS, prepare_data
 from src.search import run_search
 from src.preprocessing import BINARY_COLUMNS, CATEGORICAL_COLUMNS, MISSING_COLUMNS, TARGET
+
+
+@pytest.fixture(autouse=True)
+def short_patience(monkeypatch):
+    """En los tests las redes paran tras 2 épocas sin mejorar (16 en la búsqueda
+    real): solo se comprueba que el código funciona, no que el modelo sea bueno."""
+    monkeypatch.setattr("src.models.nn_training.PATIENCE", 2)
 
 
 def make_frame(n, seed):
@@ -58,3 +66,28 @@ def test_search_runs_and_resumes(name, tmp_path):
     # al relanzar con el mismo almacenamiento continúa: solo añade el intento que falta
     study = run_search(name, data, n_trials=3, seed=0, storage=storage)
     assert len(study.trials) == 3
+
+
+def test_tabm_batches_are_independent_per_submodel():
+    from src.models.nn_training import iterate_batches
+
+    batches = iterate_batches(2500, 4, torch.Generator().manual_seed(0))
+    assert batches[0].shape == (1024, 4) and batches[-1].shape == (2500 - 2048, 4)
+    full = torch.cat(batches)  # (2500, 4)
+    for j in range(4):  # cada submodelo ve todas las filas exactamente una vez
+        assert sorted(full[:, j].tolist()) == list(range(2500))
+    assert not torch.equal(full[:, 0], full[:, 1])  # en órdenes distintos
+
+
+def test_no_weight_decay_on_biases_and_linear_embeddings():
+    from src.models.nn_training import make_optimizer
+
+    data = prepare_data("mlp", make_frame(300, 0), make_frame(100, 1), make_frame(100, 2))
+    model = MODELS["mlp"].train(MODELS["mlp"].DEFAULT_PARAMS, data, seed=0, max_epochs=1)
+    decay, no_decay = make_optimizer(model, lr=1e-3, weight_decay=0.1).param_groups
+    no_decay_ids = {id(p) for p in no_decay["params"]}
+    names = {id(p): n for n, p in model.named_parameters()}
+    assert all(names[i].endswith("bias") or "linear0" in names[i] for i in no_decay_ids)
+    assert id(model.num_embeddings.linear0.weight) in no_decay_ids  # LinearEmbeddings (versión "B")
+    assert id(model.num_embeddings.linear.weight) not in no_decay_ids  # parte por tramos: con decay
+    assert len(decay["params"]) + len(no_decay["params"]) == len(list(model.parameters()))
