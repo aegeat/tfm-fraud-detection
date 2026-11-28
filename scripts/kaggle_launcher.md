@@ -1,0 +1,83 @@
+# Lanzador de Kaggle
+
+Celdas del notebook de Kaggle que ejecuta el proyecto en GPU. El notebook solo
+lanza: todo el código está en `src/` y se clona desde GitHub. Nada del proyecto
+depende de Kaggle; lo único específico es `configs/kaggle.yaml`.
+
+## Configuración del notebook (panel derecho)
+
+- **Input:** dataset "Bank Account Fraud Dataset Suite (NeurIPS 2022)".
+- **Accelerator:** GPU T4 ×2.
+- **Internet:** activado (para clonar e instalar).
+- **Environment:** "Pin to original environment", para que la imagen de Kaggle
+  (y su PyTorch) no cambie entre ejecuciones.
+
+## Celdas
+
+### 1. Clonar el repositorio
+
+Se clona fuera de `/kaggle/working` para que el código no se mezcle con los
+resultados descargables.
+
+Repositorio público:
+
+```python
+!git clone --depth 1 https://github.com/aegeat/tfm-fraud-detection.git /tmp/tfm
+%cd /tmp/tfm
+!git log --oneline -1
+```
+
+Repositorio privado: guardar un token de GitHub (solo lectura) como secreto de
+Kaggle (*Add-ons → Secrets*, nombre `GITHUB_TOKEN`) y usar:
+
+```python
+from kaggle_secrets import UserSecretsClient
+token = UserSecretsClient().get_secret("GITHUB_TOKEN")
+!git clone --depth 1 https://{token}@github.com/aegeat/tfm-fraud-detection.git /tmp/tfm
+%cd /tmp/tfm
+!git log --oneline -1
+```
+
+### 2. Instalar dependencias y el proyecto
+
+PyTorch no se reinstala: se usa el de Kaggle (ver `docs/decisiones.md`).
+
+```python
+!pip install -q -r requirements.txt
+!pip install -q --no-deps -e .
+```
+
+### 3. Comprobar el entorno
+
+```python
+!python -c "import torch, pandas, sklearn; print('torch', torch.__version__, '| GPU', torch.cuda.is_available(), '| pandas', pandas.__version__, '| sklearn', sklearn.__version__)"
+!python -m pytest -q
+```
+
+### 4. Lanzar la búsqueda
+
+Ejemplo (prueba piloto de las redes). Cada comando se ejecuta en un proceso nuevo,
+así que usa las librerías recién instaladas.
+
+```python
+!python -m src.search --config configs/kaggle.yaml --model mlp --n-trials 3
+!python -m src.search --config configs/kaggle.yaml --model tabm --n-trials 3
+!python -m src.search --config configs/kaggle.yaml --model ft_transformer --n-trials 3
+```
+
+### 5. Recuperar los resultados
+
+Los estudios quedan en `/kaggle/working/results/optuna/<modelo>.db`. Se descargan
+desde el panel *Output* del notebook (o de la versión guardada) y se copian a
+`results/optuna/` del repositorio local.
+
+Para continuar una búsqueda en otra sesión, subir antes el `.db` como dataset de
+Kaggle y copiarlo a `/kaggle/working/results/optuna/` antes del paso 4: la
+búsqueda se reanuda donde se quedó.
+
+## Ejecuciones largas
+
+Una sesión interactiva se corta por inactividad. Para ejecuciones de horas, usar
+*Save Version → Save & Run All (Commit)*: se ejecuta en segundo plano con el
+navegador cerrado, hasta el límite de duración de sesión de Kaggle, y el
+contenido de `/kaggle/working` queda guardado en la versión.

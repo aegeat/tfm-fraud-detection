@@ -255,7 +255,11 @@ Diagnóstico ejecutado por el autor en un notebook de Kaggle el 2026-11-28, sin
 acelerador seleccionado (por eso PyTorch aparece en su versión para CPU):
 
 - Python 3.13.18.
-- `torch` 2.11.0+cpu (sin GPU). Pendiente: repetir con GPU para ver la versión con CUDA.
+- `torch` 2.11.0+cpu (sin GPU).
+
+Repetido con el acelerador GPU T4 ×2 (mismo día): Python 3.13.16; `torch`
+2.11.0+cu130, CUDA 13.0, GPU disponible; 2 × Tesla T4. Resto de versiones y
+rutas, iguales.
 - Preinstalados: numpy 2.1.3, pandas 2.3.3, scikit-learn 1.6.1, xgboost 3.4.1,
   lightgbm 4.6.0, optuna 5.1.0, pyyaml 6.0.3. No instalados: tabm,
   rtdl_num_embeddings, rtdl_revisiting_models.

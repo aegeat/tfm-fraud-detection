@@ -10,7 +10,7 @@ Si una decisión cambia, no se borra: se marca como sustituida y se añade la nu
 
 ## Entorno y reproducibilidad
 
-**2026-10-13 · Python 3.12 en local.** Es la versión de Kaggle, donde se ejecutan
+**2026-10-13 · Python 3.12 en local.** (SUSTITUIDA el 2026-11-28: Kaggle pasó a 3.13; ver "Kaggle".) Es la versión de Kaggle, donde se ejecutan
 las redes con GPU. Así el mismo `requirements.txt` sirve en los dos sitios y no
 se usa en local ninguna función que falle en Kaggle.
 
@@ -298,6 +298,13 @@ Los resultados de las redes salen todos de Kaggle.
 **2026-11-28 · Rutas de Kaggle en `configs/kaggle.yaml`.** Dataset en
 `/kaggle/input/datasets/sgpjesus/bank-account-fraud-dataset-neurips-2022` y
 resultados en `/kaggle/working/results`.
+
+**2026-11-28 · Python: 3.12 en local y 3.13 en Kaggle.** Kaggle usa ahora Python
+3.13, así que `requires-python` pasa a `>=3.12,<3.14` (con `<3.13`, `pip install -e .`
+fallaba en Kaggle). El entorno local no cambia. Las dependencias admiten las dos
+versiones (`tabm` y los paquetes `rtdl_*` piden `torch>=1.12,<3`, compatible con
+el 2.11 de Kaggle). Los tests se ejecutan en 3.12; la primera ejecución en Kaggle
+lo comprueba en 3.13. La versión de cada intento queda registrada.
 
 ## Análisis exploratorio
 
