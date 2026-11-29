@@ -66,6 +66,24 @@ qué ronda para la parada temprana. Reentrenando intentos de la piloto:
 | LightGBM 2 | 0,31 | 10 | 13 s |
 | LightGBM 3 | 0,033 | 239 | 32 s |
 
+## Mediciones en Kaggle (GPU Tesla T4, Base completo)
+
+### Una época con hiperparámetros por defecto
+
+Fecha: 2026-11-29. Comando: `python -m src.train --config configs/kaggle.yaml --model <red> --max-epochs 1`.
+Entorno: Python 3.13.16, `torch` 2.11.0+cu130, CUDA 13.0, 1 × Tesla T4 (de 2),
+4 núcleos de CPU. El tiempo incluye una época de entrenamiento y la evaluación
+en validación de esa época.
+
+| Red | Configuración por defecto | Tiempo (1 época) | En CPU local | Recall al 5 % FPR (val) |
+|---|---|---|---|---|
+| MLP | 3 bloques de 256 | 4,9 s | 32-47 s | 0,526 |
+| TabM | 2 bloques de 256, k = 32 | 23,5 s | 764 s | 0,542 |
+| FT-Transformer | 3 bloques, `d_block` 192 | 78,8 s | no terminó en > 1 h | 0,532 |
+
+Las configuraciones de la búsqueda pueden ser bastante más grandes que las por
+defecto (TabM hasta 4 bloques de 1.024; FT-Transformer hasta 6 bloques de 512).
+
 ## Pendiente
 
 - MLP, TabM y FT-Transformer en GPU (piloto en Kaggle). FT-Transformer no se llegó

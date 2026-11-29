@@ -306,6 +306,13 @@ versiones (`tabm` y los paquetes `rtdl_*` piden `torch>=1.12,<3`, compatible con
 el 2.11 de Kaggle). Los tests se ejecutan en 3.12; la primera ejecución en Kaggle
 lo comprueba en 3.13. La versión de cada intento queda registrada.
 
+**2026-11-29 · GPU: piloto de las redes en Kaggle; la plataforma de la búsqueda
+completa se decide con sus tiempos.** La cuota gratuita (30 h/semana de T4)
+probablemente no basta para la búsqueda completa de las tres redes; el autor
+está dispuesto a pagar (alternativas valoradas: RunPod/Vast.ai, Colab, AWS; precios
+en `docs/fuentes.md`). Condición: las tres redes deben ejecutarse en el mismo
+tipo de GPU, para que sus costes sean comparables en la memoria.
+
 ## Análisis exploratorio
 
 **2026-10-19 · PSI programado a mano**, sin librería externa. Variables con 20

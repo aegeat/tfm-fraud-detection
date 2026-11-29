@@ -269,3 +269,25 @@ rutas, iguales.
 
 Nota: la T4 no admite bf16, así que el AMP del código oficial de TabM (que solo
 se activa con bf16) no se activaría en ella.
+
+## Precios de GPU en la nube (orientativos)
+
+Búsqueda web del 2026-11-29. Son agregadores y artículos de terceros, con cifras
+que a veces se contradicen: confirmar en la web de cada proveedor antes de pagar.
+
+- **RunPod / Vast.ai (RTX 4090):** Vast.ai ~0,22-0,54 $/h (mercado, varias ofertas);
+  RunPod ~0,34 $/h (Community/spot) y ~0,69-0,89 $/h (Secure/on-demand). Fuente
+  principal: comparativa de AltStreet del 2026-11-18
+  (https://altstreet.investments/tools/gpu/gpu-price-comparison).
+- **A100 80 GB:** RunPod ~1,19-1,89 $/h; Vast.ai ~0,39-1,20 $/h; Lambda 1,29-2,79 $/h
+  (fuentes contradictorias). https://tech-insider.org/runpod-vs-lambda-vs-vast-ai-2026/,
+  https://gpuinsights.net/gpu-cloud-pricing-comparison-2026/
+- **Google Colab (unidades de cómputo):** ~0,10 $ por unidad; T4 ~1,2 unidades/h
+  (~0,12 $/h), L4 ~1,7 (~0,17 $/h), A100 40 GB ~5,4 (~0,54 $/h). Asignación de GPU no
+  garantizada. https://mccormickml.com/2024/04/23/colab-gpus-features-and-pricing/
+  (tabla revisada el 2026-03-10). Sin página oficial de precios en la búsqueda.
+- **AWS EC2 on-demand (Europa):** g4dn.xlarge (T4) ~0,59-0,62 $/h; g6.xlarge (L4)
+  ~1,02 $/h; g5.xlarge (A10G) ~1,12 $/h. Agregadores DoiT y Holori
+  (https://www.doit.com/compute/spot/eu-west-1/g4dn.xlarge,
+  https://www.doit.com/compute/spot/eu-west-2/g6.xlarge,
+  https://www.doit.com/compute/spot/eu-west-1/g5.xlarge).
