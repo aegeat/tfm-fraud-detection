@@ -20,6 +20,10 @@ junto a cada tiempo.
 - **Local:** Windows 11, CPU de 8 núcleos, sin GPU.
 - **GPU (Kaggle):** 2 × Tesla T4, `torch` 2.11.0+cu130, Python 3.13 (ver
   `docs/fuentes.md`). Cuota: 30 h de GPU por semana (sin usar a 2026-11-28).
+  Solo para la piloto inicial (MLP y TabM).
+- **GPU (RunPod, plataforma definitiva de las redes):** 1 × RTX 5090 (32 GB),
+  Secure Cloud, 1,39 $/h; CPU AMD EPYC 9554 (unas 31 CPU asignadas al Pod); Python 3.12.3, `torch` 2.8.0+cu129
+  (ver `docs/fuentes.md`).
 
 ## Mediciones en local (CPU, Base completo: 675.666 filas de train)
 
@@ -80,6 +84,21 @@ en validación de esa época.
 | MLP | 3 bloques de 256 | 4,9 s | 32-47 s | 0,526 |
 | TabM | 2 bloques de 256, k = 32 | 23,5 s | 764 s | 0,542 |
 | FT-Transformer | 3 bloques, `d_block` 192 | 78,8 s | no terminó en > 1 h | 0,532 |
+
+### Una época en RunPod (RTX 5090)
+
+Fecha: 2026-11-29. Mismo comando con `configs/runpod.yaml`. Entorno: Python 3.12.3,
+`torch` 2.8.0+cu129, 1 × RTX 5090, CPU AMD EPYC 9554 (unas 31 CPU asignadas).
+
+| Red | Tiempo (1 época) | Frente a la T4 | Recall al 5 % FPR (val) |
+|---|---|---|---|
+| MLP | 3,2 s | 1,5× más rápida | 0,525 |
+| TabM | 4,4 s | 5,3× | 0,542 |
+| FT-Transformer | 11,3 s | 7,0× | 0,530 |
+
+El recall coincide con el de la T4 (diferencias en la tercera cifra), así que
+cambiar de GPU no cambia los resultados. Cuanto más grande es el modelo, más se
+nota la GPU. En el MLP pesa más el coste fijo por lote, que no depende de ella.
 
 Las configuraciones de la búsqueda pueden ser bastante más grandes que las por
 defecto (TabM hasta 4 bloques de 1.024; FT-Transformer hasta 6 bloques de 512).

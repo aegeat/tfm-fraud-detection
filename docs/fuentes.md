@@ -394,6 +394,30 @@ https://docs.runpod.io/pods/connect-to-a-pod.md, https://docs.runpod.io/pods/con
     plantillas oficiales de PyTorch ya lo traen preparado.
 - La documentación no lista las versiones de PyTorch, CUDA y Python de las plantillas.
 
+### Entorno del Pod (diagnóstico del 2026-11-29)
+
+- Plantilla oficial "PyTorch 2.8.0", imagen `runpod/pytorch:2.2.0-cu1320-torch280-ubuntu2404`.
+- Python 3.12.3; `torch` 2.8.0+cu129 (CUDA 12.9); GPU NVIDIA GeForce RTX 5090.
+- CPU AMD EPYC 9554 (64 núcleos). `nproc` muestra 256: son los hilos de la máquina
+  entera, no los asignados al Pod. El límite real (`/sys/fs/cgroup/cpu.max` =
+  `3113000 100000`) es de unas **31 CPU**. Por eso el `cpu_count` que guarda cada
+  intento (256) no refleja lo que usa el Pod.
+- RAM de la máquina: 503 GB (`free`; tampoco es necesariamente la del Pod).
+- Centro de datos EU-CZ-1, Secure Cloud. `/workspace` es el volumen de red
+  (sistema de archivos MooseFS, `mfs#eu-cz-1.runpod.net`).
+
+### RTX PRO 4500 (Blackwell)
+
+Búsqueda web del 2026-11-29, cuando en EU-CZ-1 (centro de datos del volumen de red)
+no había RTX 4090 libres; solo RTX PRO 4500 y RTX 3090.
+- Especificaciones de NVIDIA (edición servidor,
+  https://www.nvidia.com/en-us/data-center/rtx-pro-4500-blackwell-server-edition/):
+  51 TFLOPS en FP32, 32 GB GDDR7, 800 GB/s y 165 W. La edición estación de trabajo
+  tiene 896 GB/s y 200 W.
+- Precio en RunPod: NO verificado. Su página del modelo
+  (https://www.runpod.io/gpu-models/rtx-pro-4500) dice "desde 0,72 $/h", pero otras
+  páginas de RunPod dan 1,58-1,79 $/h. Hay que confirmarlo en la consola.
+
 NO verificado: las cifras de FP32 que se usaron para elegir la GPU (RTX 4090 ~82
 TFLOPS, RTX 3090 ~36, RTX A5000 ~28, A100 19,5 en FP32 y más en TF32) son de memoria,
 no de la ficha de NVIDIA. La velocidad real se mide en la piloto.

@@ -341,12 +341,19 @@ desconocido; ver `docs/fuentes.md`). La piloto de MLP y TabM en la T4 de Kaggle 
 conserva como referencia, pero se repite en RunPod para que las tres redes se
 midan en la misma GPU.
 
-**2026-11-29 · GPU: RTX 4090 (24 GB) para las tres redes.** Se entrena en FP32,
+**2026-11-29 · GPU: RTX 4090 (24 GB) para las tres redes.** (SUSTITUIDA el mismo
+día por la RTX 5090: ver la entrada siguiente.) Se entrena en FP32,
 sin precisión reducida. En FP32, la 4090 es probablemente la más rápida por dólar
 de las que ofrece RunPod; la A100 solo destaca en TF32 o bf16. 24 GB sobran para
 nuestros modelos y datos. RunPod no ofrece la T4 de Kaggle. Se comprueba en la
 piloto (una época de cada red): si no rinde lo esperado, se cambia antes de lanzar
 la búsqueda completa. Precios en `docs/fuentes.md`.
+
+**2026-11-29 · GPU: RTX 5090 (32 GB) para las tres redes.** En el centro de datos
+del volumen de red (EU-CZ-1), la 4090 y después la RTX PRO 4500 dejaron de estar
+disponibles en cuestión de minutos. El autor eligió la 5090 (1,39 $/h en Secure
+Cloud): disponible, sin límite de presupuesto, y la más rápida de su gama en FP32.
+Se comprueba en la piloto.
 
 **2026-11-29 · RunPod: Secure Cloud con volumen de red.** Cuesta 2,6 veces más que
 Community Cloud (0,89 $/h frente a 0,34 $/h con la 4090), a cambio de más
