@@ -84,6 +84,20 @@ en validación de esa época.
 Las configuraciones de la búsqueda pueden ser bastante más grandes que las por
 defecto (TabM hasta 4 bloques de 1.024; FT-Transformer hasta 6 bloques de 512).
 
+### Prueba piloto de la búsqueda de las redes (3 intentos, semilla 0, una T4)
+
+Fecha: 2026-11-29. Sesión interactiva de Kaggle, un modelo cada vez (la
+ejecución en segundo plano se quedó 35 min en cola y se canceló).
+
+| Red | Tiempo medio por intento | Intentos (min) | Mejor recall al 5 % FPR (val) |
+|---|---|---|---|
+| MLP | pendiente (el `.db` se creó en ~3 min para los 3 intentos) | | |
+| TabM | 806,5 s (13,4 min) | 19,5 / 9,3 / 11,6 | 0,556 |
+| FT-Transformer | pendiente | | |
+
+TabM: el intento más largo (19,5 min) fue el de mayor tamaño (3 bloques de 464);
+el más corto, 1 bloque de 144.
+
 ## Pendiente
 
 - MLP, TabM y FT-Transformer en GPU (piloto en Kaggle). FT-Transformer no se llegó

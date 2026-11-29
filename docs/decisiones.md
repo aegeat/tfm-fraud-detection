@@ -313,6 +313,20 @@ está dispuesto a pagar (alternativas valoradas: RunPod/Vast.ai, Colab, AWS; pre
 en `docs/fuentes.md`). Condición: las tres redes deben ejecutarse en el mismo
 tipo de GPU, para que sus costes sean comparables en la memoria.
 
+**2026-11-29 · Piloto de las redes: 3 intentos por red, semilla 0, en una sola T4 y
+en serie** (MLP, TabM, FT-Transformer). Prima una medición limpia del coste por
+intento, sin interferencias entre procesos, para poder extrapolarla a otra GPU si
+la búsqueda completa se hace en otra plataforma.
+
+**2026-11-29 · FT-Transformer evalúa en lotes de 8.192 filas** (el `eval_batch_size`
+de su código original), en vez de los 32.768 del de TabM. En la piloto, un
+FT-Transformer de 4 bloques de 312 agotó la memoria de la T4 (15 GB) al evaluar
+validación con 32.768. No cambia los resultados, solo la memoria.
+
+**2026-11-29 · Los intentos fallidos se repiten al relanzar la búsqueda.** Solo
+cuentan los intentos completados para alcanzar N. Antes, uno fallido (p. ej. sin
+memoria en la GPU) contaba como hecho.
+
 ## Análisis exploratorio
 
 **2026-10-19 · PSI programado a mano**, sin librería externa. Variables con 20

@@ -114,3 +114,22 @@ def test_search_records_environment(tmp_path):
     study = run_search("logreg", data, n_trials=1, seed=0)
     env = study.trials[0].user_attrs["environment"]
     assert env["torch"] and env["python"] and "gpu" in env
+
+
+def test_search_repeats_failed_trials(tmp_path):
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    data = prepare_data("logreg", make_frame(300, 0), make_frame(100, 1), make_frame(100, 2))
+    storage = f"sqlite:///{(tmp_path / 'study').as_posix()}.db"
+    study = optuna.create_study(study_name="logreg_seed0", direction="maximize", storage=storage)
+    failed = study.ask()
+    study.tell(failed, state=optuna.trial.TrialState.FAIL)  # simula un intento fallido
+
+    study = run_search("logreg", data, n_trials=2, seed=0, storage=storage)
+    completed = study.get_trials(states=[optuna.trial.TrialState.COMPLETE])
+    assert len(completed) == 2  # el fallido no cuenta: se hacen 2 completos
+
+
+def test_ft_transformer_uses_smaller_eval_batch():
+    data = prepare_data("ft_transformer", make_frame(300, 0), make_frame(100, 1), make_frame(100, 2))
+    model = MODELS["ft_transformer"].train(MODELS["ft_transformer"].DEFAULT_PARAMS, data, seed=0, max_epochs=1)
+    assert model.eval_batch_size == 8192

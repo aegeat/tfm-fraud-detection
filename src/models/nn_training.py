@@ -37,6 +37,8 @@ PATIENCE = 16  # épocas sin mejorar el AUC-PR de validación antes de parar
 GRAD_CLIP_NORM = 1.0
 MAX_EPOCHS = None  # sin límite, como el código oficial (los tests lo reducen)
 EVAL_BATCH_SIZE = 32768  # al predecir no hay gradientes: caben lotes mucho mayores
+# (valor del código oficial de TabM; un modelo puede fijar el suyo con el atributo
+# `eval_batch_size`, como FT-Transformer)
 
 # Módulos sin weight decay en el código oficial de TabM (`default_zero_weight_decay_condition`
 # en paper/lib/deep.py), además de todos los sesgos. Se omiten los de
@@ -102,9 +104,10 @@ def predict_scores(model, split):
     device = next(model.parameters()).device
     x_num, x_cat = to_tensors(split, device)
     model.eval()  # modo evaluación: desactiva el dropout
+    batch_size = getattr(model, "eval_batch_size", EVAL_BATCH_SIZE)
     scores = []
-    for start in range(0, len(x_num), EVAL_BATCH_SIZE):
-        logits = model(x_num[start : start + EVAL_BATCH_SIZE], x_cat[start : start + EVAL_BATCH_SIZE])
+    for start in range(0, len(x_num), batch_size):
+        logits = model(x_num[start : start + batch_size], x_cat[start : start + batch_size])
         scores.append(scores_from_logits(logits).cpu())
     return torch.cat(scores).numpy()
 

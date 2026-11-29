@@ -18,6 +18,9 @@ from src.preprocessing import prepare_nn as prepare  # noqa: F401 (parte de la i
 
 N_HEADS = 8  # cabezas de atención (fijo en la configuración original)
 FFN_D_HIDDEN_MULTIPLIER = 4 / 3  # tamaño de la red interna con ReGLU (fijo)
+# Lote de evaluación del código original (eval_batch_size = 8192). La atención entre
+# los 36 tokens de cada fila ocupa mucha memoria: con 32.768 filas no cabe en una T4.
+EVAL_BATCH_SIZE = 8192
 
 DEFAULT_PARAMS = {  # los valores por defecto del paquete con 3 bloques
     "lr": 1e-4,
@@ -63,6 +66,7 @@ def train(params, data, seed, max_epochs=None):
         ffn_dropout=params["ffn_dropout"],
         residual_dropout=0.0,
     )
+    model.eval_batch_size = EVAL_BATCH_SIZE
     return train_nn(model, data, params, seed, grad_clip_norm=None, max_epochs=max_epochs)
 
 

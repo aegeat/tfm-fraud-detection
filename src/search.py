@@ -64,7 +64,10 @@ def run_search(model_name, data, n_trials, seed, storage=None):
         storage=storage,
         load_if_exists=True,
     )
-    remaining = n_trials - len(study.trials)
+    # Solo cuentan los intentos completados: uno fallido (p. ej. sin memoria en la
+    # GPU) se repite al relanzar la búsqueda
+    completed = study.get_trials(states=[optuna.trial.TrialState.COMPLETE])
+    remaining = n_trials - len(completed)
     if remaining > 0:
         study.optimize(objective, n_trials=remaining)
     return study
@@ -94,7 +97,8 @@ if __name__ == "__main__":
     storage = f"sqlite:///{(study_dir / name).as_posix()}.db"
     study = run_search(args.model, data, args.n_trials, args.seed, storage=storage)
 
-    seconds = [t.user_attrs["train_seconds"] for t in study.trials if "train_seconds" in t.user_attrs]
-    print(f"{args.model} · {len(study.trials)} intentos · mejor recall al 5 % de FPR: {study.best_value:.4f}")
+    completed = study.get_trials(states=[optuna.trial.TrialState.COMPLETE])
+    seconds = [t.user_attrs["train_seconds"] for t in completed]
+    print(f"{args.model} · {len(completed)} intentos · mejor recall al 5 % de FPR: {study.best_value:.4f}")
     print(f"  tiempo medio por intento: {sum(seconds) / len(seconds):.1f} s")
     print(f"  mejores hiperparámetros: {study.best_trial.user_attrs['params']}")
