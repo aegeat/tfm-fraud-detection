@@ -18,7 +18,8 @@ junto a cada tiempo.
 ## Hardware
 
 - **Local:** Windows 11, CPU de 8 núcleos, sin GPU.
-- **GPU:** pendiente (Kaggle).
+- **GPU (Kaggle):** 2 × Tesla T4, `torch` 2.11.0+cu130, Python 3.13 (ver
+  `docs/fuentes.md`). Cuota: 30 h de GPU por semana (sin usar a 2026-11-28).
 
 ## Mediciones en local (CPU, Base completo: 675.666 filas de train)
 
@@ -51,6 +52,7 @@ paciencia de 100; Random Forest con 100 árboles (luego se redujo a 50).
 |---|---|---|
 | Regresión logística | 6,5 s | 0,512 |
 | Random Forest (100 árboles) | 223 s | 0,502 |
+| Random Forest (50 árboles, repetida tras el cambio) | 145 s | 0,497 |
 | XGBoost | 46,2 s | 0,535 |
 | LightGBM | 36,6 s | 0,530 |
 
@@ -66,6 +68,6 @@ qué ronda para la parada temprana. Reentrenando intentos de la piloto:
 
 ## Pendiente
 
-- Random Forest con 50 árboles (estimado: ~110 s por intento).
-- MLP, TabM y FT-Transformer en GPU (piloto en Kaggle).
+- MLP, TabM y FT-Transformer en GPU (piloto en Kaggle). FT-Transformer no se llegó
+  a medir en CPU: una época no terminó en más de una hora de pruebas.
 - Fijar N con todos los costes por intento.
