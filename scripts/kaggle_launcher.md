@@ -97,7 +97,19 @@ búsqueda se reanuda donde se quedó.
 
 ## Ejecuciones largas
 
-Una sesión interactiva se corta por inactividad. Para ejecuciones de horas, usar
+Una sesión interactiva se corta por inactividad (con FT-Transformer se cerró tras
+algo más de una hora). Para ejecuciones de horas, usar
 *Save Version → Save & Run All (Commit)*: se ejecuta en segundo plano con el
-navegador cerrado, hasta el límite de duración de sesión de Kaggle, y el
-contenido de `/kaggle/working` queda guardado en la versión.
+navegador cerrado y el contenido de `/kaggle/working` queda guardado en la versión.
+
+- Se ejecutan TODAS las celdas del notebook, en un entorno nuevo: dejar solo las
+  necesarias (clonar, instalar, búsqueda, listar resultados).
+- Límite de 12 h por versión con GPU; si se pasa, la versión no se guarda y se
+  pierde todo (ver `docs/fuentes.md`, no verificado en la documentación oficial).
+  Por eso la búsqueda se limita con `timeout`, que la corta a las 11 h: los
+  intentos ya completados están en el `.db` y la versión se guarda. Un intento
+  cortado a medias queda sin completar y se repite al reanudar.
+
+```python
+!timeout 11h python -m src.search --config configs/kaggle.yaml --model ft_transformer --n-trials 3
+```

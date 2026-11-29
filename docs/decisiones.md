@@ -293,7 +293,8 @@ indicadores de ausencia como categóricas con embedding.
 su GPU y su CUDA. Reinstalarlo supondría más de 2 GB por sesión y el riesgo de
 romper el acceso a la GPU. Cada intento de la búsqueda guarda las versiones de
 Python, PyTorch y CUDA, la GPU y el sistema operativo (`environment` en SQLite).
-Los resultados de las redes salen todos de Kaggle.
+Los resultados de las redes salen todos de Kaggle. (SUSTITUIDO el 2026-11-29: las
+redes pasan a RunPod; ver la entrada "Plataforma de GPU: RunPod".)
 
 **2026-11-28 · Rutas de Kaggle en `configs/kaggle.yaml`.** Dataset en
 `/kaggle/input/datasets/sgpjesus/bank-account-fraud-dataset-neurips-2022` y
@@ -326,6 +327,34 @@ validación con 32.768. No cambia los resultados, solo la memoria.
 **2026-11-29 · Los intentos fallidos se repiten al relanzar la búsqueda.** Solo
 cuentan los intentos completados para alcanzar N. Antes, uno fallido (p. ej. sin
 memoria en la GPU) contaba como hecho.
+
+**2026-11-29 · Plataforma de GPU: RunPod para las tres redes** (piloto y búsqueda
+completa). Kaggle no sirve para ejecuciones largas: la sesión interactiva se cortó
+por inactividad tras más de una hora con un intento de FT-Transformer, y la
+ejecución en segundo plano se quedó en cola sin arrancar (35 min la primera vez y
+dos horas la segunda, ambas canceladas). RunPod
+permite elegir el modelo exacto de GPU (condición de la entrada anterior), no
+tiene colas ni cortes por inactividad y cobra por segundo. Descartados: Vast.ai
+(fiabilidad variable entre proveedores), Colab (no garantiza el tipo de GPU) y AWS
+(la cuota de GPU de una cuenta nueva es 0 y la aprobación tiene un plazo
+desconocido; ver `docs/fuentes.md`). La piloto de MLP y TabM en la T4 de Kaggle se
+conserva como referencia, pero se repite en RunPod para que las tres redes se
+midan en la misma GPU.
+
+**2026-11-29 · GPU: RTX 4090 (24 GB) para las tres redes.** Se entrena en FP32,
+sin precisión reducida. En FP32, la 4090 es probablemente la más rápida por dólar
+de las que ofrece RunPod; la A100 solo destaca en TF32 o bf16. 24 GB sobran para
+nuestros modelos y datos. RunPod no ofrece la T4 de Kaggle. Se comprueba en la
+piloto (una época de cada red): si no rinde lo esperado, se cambia antes de lanzar
+la búsqueda completa. Precios en `docs/fuentes.md`.
+
+**2026-11-29 · RunPod: Secure Cloud con volumen de red.** Cuesta 2,6 veces más que
+Community Cloud (0,89 $/h frente a 0,34 $/h con la 4090), a cambio de más
+fiabilidad (centros de datos profesionales). Además, el volumen de red solo existe
+en Secure Cloud: el dataset y los `.db` viven en él (`/workspace`,
+`configs/runpod.yaml`) y sobreviven aunque se borre el Pod. Como cada Pod puede
+tener una CPU distinta, cada intento guarda también el modelo de CPU (`cpu` en
+`environment`).
 
 ## Análisis exploratorio
 

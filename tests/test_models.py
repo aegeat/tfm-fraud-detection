@@ -114,6 +114,7 @@ def test_search_records_environment(tmp_path):
     study = run_search("logreg", data, n_trials=1, seed=0)
     env = study.trials[0].user_attrs["environment"]
     assert env["torch"] and env["python"] and "gpu" in env
+    assert env["cpu"]  # modelo de CPU (la máquina puede cambiar entre sesiones)
 
 
 def test_search_repeats_failed_trials(tmp_path):

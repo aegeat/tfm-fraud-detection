@@ -98,6 +98,11 @@ ejecución en segundo plano se quedó 35 min en cola y se canceló).
 TabM: el intento más largo (19,5 min) fue el de mayor tamaño (3 bloques de 464);
 el más corto, 1 bloque de 144.
 
+FT-Transformer, primer intento (4 bloques de 312): una época tardó unos 3,5 min
+(medido en un intento que falló por falta de memoria al evaluar, ya corregido).
+Repetido en sesión interactiva, llevaba más de una hora sin terminar cuando
+Kaggle cerró la sesión por inactividad.
+
 ## Pendiente
 
 - MLP, TabM y FT-Transformer en GPU (piloto en Kaggle). FT-Transformer no se llegó

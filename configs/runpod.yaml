@@ -1,0 +1,6 @@
+# Configuración para ejecutar en RunPod (lanzador en scripts/runpod_launcher.md).
+# /workspace es el volumen de red: el dataset y los resultados sobreviven aunque
+# se borre el Pod.
+
+data_dir: /workspace/data
+results_dir: /workspace/results

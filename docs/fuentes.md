@@ -270,6 +270,25 @@ rutas, iguales.
 Nota: la T4 no admite bf16, así que el AMP del código oficial de TabM (que solo
 se activa con bf16) no se activaría en ella.
 
+### Límites de las ejecuciones en segundo plano (NO verificado en la documentación oficial)
+
+Búsqueda web del 2026-11-29. Son fuentes de terceros que citan la documentación de
+Kaggle (consultada en oct. 2025), no la página oficial:
+- Una versión guardada (*Save & Run All*) debe terminar en 12 h con CPU o GPU
+  (9 h con TPU); si se pasa, la versión no se guarda.
+  https://phonchi.github.io/PDS_book/kaggle-explore.html,
+  https://dev.to/dev_yadav_26252073f3a3761/kaggle-gave-you-12-hours-your-training-job-needed-more-32fc
+- La ejecución empieza en un entorno nuevo; lo que quede en `/kaggle/working`
+  (hasta 20 GB) se guarda con la versión.
+  https://huggingface.co/datasets/John6666/forum2/blob/8c36d28f36c99a14ea01ea6a2db7d6d671968338/kaggle_dead_kernel_error.md
+- Cuota de 30 h de GPU por semana (coincide con lo que muestra la cuenta del autor).
+
+Observado por el autor (2026-11-29):
+- Una sesión interactiva se cerró sola por inactividad tras algo más de una hora
+  con un intento de FT-Transformer en marcha.
+- Dos ejecuciones en segundo plano se quedaron en cola sin arrancar (35 min y 2 h)
+  y se cancelaron.
+
 ## Precios de GPU en la nube (orientativos)
 
 Búsqueda web del 2026-11-29. Son agregadores y artículos de terceros, con cifras
@@ -291,3 +310,90 @@ que a veces se contradicen: confirmar en la web de cada proveedor antes de pagar
   (https://www.doit.com/compute/spot/eu-west-1/g4dn.xlarge,
   https://www.doit.com/compute/spot/eu-west-2/g6.xlarge,
   https://www.doit.com/compute/spot/eu-west-1/g5.xlarge).
+- **AWS: cuota de GPU en cuentas nuevas** (consultado el 2026-11-29).
+  - Verificado en la documentación oficial
+    (https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html):
+    las cuotas "Running On-Demand G and VT instances" y "All G and VT Spot Instance
+    Requests" tienen valor por defecto **0** y son ajustables. La página dice que
+    EC2 sube las cuotas automáticamente según el uso, o que se puede pedir un
+    aumento. No da plazos.
+  - Verificado en la documentación oficial
+    (https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html):
+    el plan gratuito dura 6 meses o hasta agotar los créditos, y no incluye
+    servicios "que podrían agotar los créditos". El paso al plan de pago se hace
+    desde la consola (*Upgrade plan*), y los créditos que queden se aplican a las
+    facturas siguientes.
+  - NO verificado: no se ha podido confirmar si el plan gratuito bloquea las
+    instancias con GPU. Los créditos de bienvenida, de 100 $ y hasta 200 $, solo
+    constan en resultados de búsqueda.
+  - NO verificado: según respuestas de la comunidad en repost.aws, la petición se
+    hace en vCPU (g4dn.xlarge = 4 vCPU) y por región. También dicen que puede tardar
+    y que las cuentas nuevas pueden recibir más escrutinio o una denegación. La guía
+    oficial (https://repost.aws/knowledge-center/ec2-on-demand-instance-vcpu-increase)
+    no se pudo leer (HTTP 403).
+
+## RunPod (plataforma elegida para las redes)
+
+### Precios de los Pods con GPU
+
+Leído en https://www.runpod.io/pricing (página "Updated November 26, 2026") y
+https://docs.runpod.io/pods/pricing el 2026-11-29. Precios en $ por GPU y hora:
+*Secure Cloud* / *Community Cloud*. La RAM y las vCPU son por GPU.
+
+| GPU | VRAM | RAM | vCPU | Secure | Community |
+|---|---|---|---|---|---|
+| RTX A5000 | 24 GB | 25 GB | 9 | 0,27 | 0,16 |
+| RTX 3090 | 24 GB | 125 GB | 16 | 0,50 | 0,22 |
+| RTX 4090 | 24 GB | 41 GB | 6 | 0,89 | 0,34 |
+| RTX 5090 | 32 GB | 35 GB | 9 | 1,39 | 0,69 |
+| L4 | 24 GB | 50 GB | 12 | 0,69 | 0,44 |
+| A40 | 48 GB | 50 GB | 9 | 0,59 | 0,35 |
+| L40S | 48 GB | 94 GB | 16 | 1,09 | 0,79 |
+| A100 PCIe 80 GB | 80 GB | 117 GB | 8 | 2,09 | 1,19 |
+| A100 SXM 80 GB | 80 GB | 125 GB | 16 | 2,19 | 1,39 |
+| H100 PCIe | 80 GB | 188 GB | 16 | 2,89 | 1,99 |
+
+- No ofrecen la Tesla T4.
+- No muestran precios *spot* (interrumpibles).
+- Facturación por segundo (cómputo y discos), sin coste por transferencia de datos.
+- Almacenamiento:
+  - disco del contenedor: 0,10 $/GB/mes; se borra al parar el Pod;
+  - disco de volumen: 0,10 $/GB/mes en marcha y 0,20 $/GB/mes parado; se conserva
+    hasta borrar el Pod;
+  - volumen de red: 0,07 $/GB/mes.
+- Saldo y límites:
+  - hace falta saldo para al menos una hora de la configuración elegida;
+  - el Pod se para al llegar el saldo a 0;
+  - el límite de gasto por defecto es de 80 $/h.
+
+### Funcionamiento de los Pods
+
+Leído en la documentación oficial el 2026-11-29 (sin fecha en las páginas):
+https://docs.runpod.io/pods/overview.md, https://docs.runpod.io/pods/manage-pods.md,
+https://docs.runpod.io/pods/storage/types.md, https://docs.runpod.io/storage/network-volumes.md,
+https://docs.runpod.io/pods/maintenance-and-outages.md,
+https://docs.runpod.io/pods/connect-to-a-pod.md, https://docs.runpod.io/pods/configuration/use-ssh.md.
+
+- **Secure Cloud:** "Operates in T3/T4 data centers, providing high reliability and
+  security". **Community Cloud:** "Connects individual compute providers to users
+  through a vetted, secure peer-to-peer system". No dan cifras de disponibilidad.
+- **Volúmenes de red** (persisten aunque se borre el Pod y se pueden conectar a otro):
+  "only available for Pods in the Secure Cloud". Se conectan al crear el Pod.
+- **Parar un Pod** libera la GPU y conserva `/workspace` (disco de volumen); el disco
+  del contenedor se borra. Al arrancarlo de nuevo puede no haber GPU libre en esa
+  máquina ("You may be allocated zero GPUs if capacity has changed").
+- **Terminar un Pod** borra todo lo que no esté en un volumen de red.
+- Mantenimiento planificado: aviso previo por correo; cortes no planificados: puede
+  que solo se avise después. La documentación no dice si el anfitrión de Community
+  Cloud puede recuperar la máquina durante una ejecución.
+- **Conexión:**
+  - terminal web, sin configurar nada; "Not recommended for long-running processes";
+  - JupyterLab, en plantillas como "Runpod PyTorch";
+  - SSH con clave pública registrada en la cuenta. Hay dos modos: el básico no
+    admite SCP/SFTP; el de IP pública con el puerto 22 expuesto sí, y las
+    plantillas oficiales de PyTorch ya lo traen preparado.
+- La documentación no lista las versiones de PyTorch, CUDA y Python de las plantillas.
+
+NO verificado: las cifras de FP32 que se usaron para elegir la GPU (RTX 4090 ~82
+TFLOPS, RTX 3090 ~36, RTX A5000 ~28, A100 19,5 en FP32 y más en TF32) son de memoria,
+no de la ficha de NVIDIA. La velocidad real se mide en la piloto.

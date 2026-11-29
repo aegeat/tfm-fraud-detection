@@ -19,11 +19,24 @@ from src.metrics import auc_pr, recall_at_threshold, threshold_at_fpr
 from src.models import MODELS, prepare_data
 
 
+def cpu_model():
+    """Modelo de la CPU. En Linux se lee de /proc/cpuinfo, porque
+    `platform.processor()` suele devolver solo la arquitectura ("x86_64")."""
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("model name"):
+                    return line.split(":", 1)[1].strip()
+    except OSError:
+        pass  # Windows u otro sistema sin /proc/cpuinfo
+    return platform.processor() or None
+
+
 def environment_info():
     """Versiones y hardware con los que se ejecuta cada intento (reproducibilidad).
 
     Se guarda en cada intento, porque una búsqueda puede continuar en otra sesión
-    o en otra máquina.
+    o en otra máquina (con la misma GPU, la CPU puede cambiar entre máquinas).
     """
     gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
     return {
@@ -32,6 +45,7 @@ def environment_info():
         "cuda": torch.version.cuda,
         "gpu": gpu,
         "platform": platform.platform(),  # sistema operativo (no el nombre del equipo)
+        "cpu": cpu_model(),
         "cpu_count": os.cpu_count(),
     }
 
