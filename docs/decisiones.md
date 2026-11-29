@@ -172,6 +172,37 @@ apéndice del artículo de TabR coincide con esos archivos.
 AUC-PR, los hiperparámetros y los segundos de entrenamiento. Las pruebas con
 submuestra (`--sample-frac`) van a un archivo aparte.
 
+**2026-11-29 · Al reanudar un estudio, el muestreador se siembra con (semilla,
+intentos ya hechos).** Comprobado en local con Optuna 5.1.0: un `TPESampler` con la
+misma semilla, al reanudar, propone exactamente los mismos valores que en los
+primeros intentos (un estudio de 3 + 3 intentos dio la secuencia `0,5488, 0,7152,
+0,6028` dos veces). La semilla de reanudación sale de
+`np.random.SeedSequence([seed, n_intentos])`: no repite intentos y sigue siendo
+reproducible. Un estudio sin cortes no cambia (usa la semilla tal cual).
+
+**2026-11-29 · TPE con 20 intentos aleatorios iniciales** (`n_startup_trials = 20`,
+`N_STARTUP_TRIALS` en `src/search.py`), para los 7 modelos. Es el valor de todos los
+repositorios de referencia (TabM, MLP y GBDT de TabR); antes se usaba el valor por
+defecto de Optuna (10). Con N = 100 quedan 80 intentos guiados. Las pilotos (3 y
+5 intentos) fueron enteramente aleatorias con cualquiera de los dos valores.
+
+**2026-11-29 · Orden de la búsqueda de las redes: por semillas.** Con una sola GPU,
+las redes van en serie: primero la semilla 0 de MLP, TabM y FT-Transformer; después
+la 1 y la 2. Así la comparación principal (semilla 0 de las tres redes) está lista
+en un tercio del tiempo. Las otras dos semillas sirven para las curvas.
+
+**2026-11-29 · N = 100 intentos por modelo y semilla, para los 7 modelos.** Elegido
+con los costes de las pilotos (`docs/costes.md`). Estimación con 3 semillas:
+- unas 51 h de RTX 5090 para las tres redes (~71 $), el 80 % de ellas de
+  FT-Transformer;
+- unas 20 h de CPU local para los otros cuatro modelos.
+
+Es lo que usan los autores de TabM y del MLP en datasets pequeños y el doble de lo
+que usan TabM y FT-Transformer en datasets grandes (50). Deja 80-90 intentos guiados
+tras la fase aleatoria de TPE. Es la mitad de lo que TabR da a los GBDT (200). Si las
+curvas de "mejor resultado frente a número de intentos" no se aplanan, se pueden
+añadir intentos a los 7 modelos por igual (la búsqueda es reanudable).
+
 **2026-11-28 · GBDT: máximo de 4.000 árboles y paciencia de 200 rondas (SUSTITUIDA por la entrada siguiente)**
 (`src/models/common.py`). Sustituye a 2.000 y 50. Son los valores de la fuente de
 los espacios de búsqueda: su rango de tasa de aprendizaje baja hasta 0,001 y con

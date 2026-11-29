@@ -130,6 +130,17 @@ def test_search_repeats_failed_trials(tmp_path):
     assert len(completed) == 2  # el fallido no cuenta: se hacen 2 completos
 
 
+def test_resumed_search_does_not_repeat_params(tmp_path):
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    data = prepare_data("logreg", make_frame(300, 0), make_frame(100, 1), make_frame(100, 2))
+    storage = f"sqlite:///{(tmp_path / 'study').as_posix()}.db"
+    run_search("logreg", data, n_trials=2, seed=0, storage=storage)
+    study = run_search("logreg", data, n_trials=4, seed=0, storage=storage)  # reanuda
+    values = [t.params["C"] for t in study.trials]
+    assert len(values) == 4 and len(set(values)) == 4  # sin repeticiones
+    assert study.sampler._n_startup_trials == 20  # también tras reanudar
+
+
 def test_ft_transformer_uses_smaller_eval_batch():
     data = prepare_data("ft_transformer", make_frame(300, 0), make_frame(100, 1), make_frame(100, 2))
     model = MODELS["ft_transformer"].train(MODELS["ft_transformer"].DEFAULT_PARAMS, data, seed=0, max_epochs=1)

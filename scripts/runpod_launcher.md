@@ -61,6 +61,28 @@ nohup sh -c 'for m in mlp tabm ft_transformer; do python -u -m src.search --conf
 - Los estudios quedan en `/workspace/results/optuna/<modelo>.db`. Si la ejecución
   se corta, al relanzar el mismo comando la búsqueda continúa donde se quedó.
 
+### Búsqueda completa de las redes (N = 100, semillas 0, 1 y 2)
+
+Las pilotos se apartan antes a `pilot/`, para no mezclarlas con la búsqueda
+definitiva. Una sola GPU: todo en serie, semilla a semilla. Cada combinación de red
+y semilla escribe su propio log.
+
+```bash
+mkdir -p /workspace/results/optuna/pilot /workspace/results/logs
+mv /workspace/results/optuna/*.db /workspace/results/optuna/pilot/
+cd /workspace/tfm
+nohup sh -c 'for s in 0 1 2; do for m in mlp tabm ft_transformer; do python -u -m src.search --config configs/runpod.yaml --model $m --n-trials 100 --seed $s > /workspace/results/logs/search_${m}_seed${s}.log 2>&1; done; done' > /dev/null 2>&1 &
+```
+
+Progreso (intentos terminados en cada log):
+
+```bash
+grep -c "finished with value" /workspace/results/logs/search_*.log
+```
+
+Si el Pod se reinicia o el proceso muere, se relanza el mismo `nohup` (sin el `mv`):
+cada búsqueda continúa donde se quedó, y las ya completas solo imprimen su resumen.
+
 ## Al terminar
 
 Parar o terminar el Pod (se cobra por segundo mientras esté encendido). Lo que

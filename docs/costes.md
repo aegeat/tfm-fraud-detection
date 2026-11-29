@@ -117,6 +117,27 @@ ejecución en segundo plano se quedó 35 min en cola y se canceló).
 TabM: el intento más largo (19,5 min) fue el de mayor tamaño (3 bloques de 464);
 el más corto, 1 bloque de 144.
 
+### Prueba piloto de la búsqueda de las redes en RunPod (3 intentos, semilla 0, RTX 5090)
+
+Fecha: 2026-11-29. Las tres redes en serie, en segundo plano (`nohup`); ver
+`scripts/runpod_launcher.md`. Es la piloto que cuenta para fijar N: las redes se
+ejecutarán en esta GPU. Duración total: algo más de media hora (TabM empezó a las
+16:46 y FT-Transformer terminó a las 17:15).
+
+| Red | Tiempo medio por intento | Intentos (min) | Mejor recall al 5 % FPR (val) |
+|---|---|---|---|
+| MLP | 32,8 s | | 0,546 |
+| TabM | 94,5 s (1,6 min) | 2,0 / 1,3 / 1,4 | 0,554 |
+| FT-Transformer | 489,5 s (8,2 min) | 8,2 / 9,4 / 6,9 | 0,543 |
+
+Los minutos por intento salen de las marcas de tiempo del log e incluyen la
+evaluación; la media sale de `train_seconds`. El primer intento de TabM (3 bloques
+de 464) tardó 2,0 min, frente a 19,5 min un modelo de tamaño parecido en la T4. El
+de FT-Transformer (4 bloques de 312) tardó 8,2 min; en la T4 pasó de una hora sin
+terminar.
+
+### Kaggle: intentos de FT-Transformer que no llegaron a terminar
+
 FT-Transformer, primer intento (4 bloques de 312): una época tardó unos 3,5 min
 (medido en un intento que falló por falta de memoria al evaluar, ya corregido).
 Repetido en sesión interactiva, llevaba más de una hora sin terminar cuando
@@ -124,6 +145,6 @@ Kaggle cerró la sesión por inactividad.
 
 ## Pendiente
 
-- MLP, TabM y FT-Transformer en GPU (piloto en Kaggle). FT-Transformer no se llegó
-  a medir en CPU: una época no terminó en más de una hora de pruebas.
-- Fijar N con todos los costes por intento.
+- Fijar N con todos los costes por intento (piloto completa a 2026-11-29).
+  FT-Transformer no se llegó a medir en CPU: una época no terminó en más de una
+  hora de pruebas.

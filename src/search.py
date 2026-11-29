@@ -10,6 +10,7 @@ import os
 import platform
 import time
 
+import numpy as np
 import optuna
 import torch
 
@@ -17,6 +18,10 @@ from src.config import load_config, resolve_path
 from src.data import load_data, missing_to_nan, split_by_month
 from src.metrics import auc_pr, recall_at_threshold, threshold_at_fpr
 from src.models import MODELS, prepare_data
+
+# Intentos aleatorios antes de que TPE empiece a guiar la búsqueda: 20, como en
+# todos los repositorios de referencia (TabM, MLP y GBDT de TabR)
+N_STARTUP_TRIALS = 20
 
 
 def cpu_model():
@@ -74,10 +79,17 @@ def run_search(model_name, data, n_trials, seed, storage=None):
     study = optuna.create_study(
         study_name=f"{model_name}_seed{seed}",
         direction="maximize",
-        sampler=optuna.samplers.TPESampler(seed=seed),
+        sampler=optuna.samplers.TPESampler(n_startup_trials=N_STARTUP_TRIALS, seed=seed),
         storage=storage,
         load_if_exists=True,
     )
+    # Al reanudar, un muestreador con la misma semilla repetiría los mismos
+    # hiperparámetros desde el principio. Se siembra con (semilla, intentos ya
+    # hechos): sigue siendo reproducible y no repite los intentos anteriores.
+    n_existing = len(study.trials)
+    if n_existing > 0:
+        resume_seed = int(np.random.SeedSequence([seed, n_existing]).generate_state(1)[0])
+        study.sampler = optuna.samplers.TPESampler(n_startup_trials=N_STARTUP_TRIALS, seed=resume_seed)
     # Solo cuentan los intentos completados: uno fallido (p. ej. sin memoria en la
     # GPU) se repite al relanzar la búsqueda
     completed = study.get_trials(states=[optuna.trial.TrialState.COMPLETE])
