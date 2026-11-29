@@ -83,6 +83,20 @@ grep -c "finished with value" /workspace/results/logs/search_*.log
 Si el Pod se reinicia o el proceso muere, se relanza el mismo `nohup` (sin el `mv`):
 cada búsqueda continúa donde se quedó, y las ya completas solo imprimen su resumen.
 
+## Modelos de CPU (en el PC local, Windows)
+
+Regresión logística, Random Forest, XGBoost y LightGBM se buscan en local (ver
+`docs/decisiones.md`). En `cmd`, desde la raíz del repositorio:
+
+```bat
+.venv\Scripts\activate
+mkdir results\logs
+for %s in (0 1 2) do @for %m in (logreg rf xgboost lightgbm) do python -u -m src.search --config configs/local.yaml --model %m --n-trials 100 --seed %s > results\logs\search_%m_seed%s.log 2>&1
+```
+
+Si se corta (apagado, cierre de la ventana), se relanza la misma línea: cada
+búsqueda continúa donde se quedó.
+
 ## Al terminar
 
 Parar o terminar el Pod (se cobra por segundo mientras esté encendido). Lo que

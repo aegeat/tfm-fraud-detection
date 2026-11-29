@@ -5,3 +5,4 @@ datasets/*
 !datasets/.gitkeep
 CLAUDE.md
 *.egg-info/
+results/logs/

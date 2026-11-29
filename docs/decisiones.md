@@ -191,6 +191,13 @@ las redes van en serie: primero la semilla 0 de MLP, TabM y FT-Transformer; desp
 la 1 y la 2. Así la comparación principal (semilla 0 de las tres redes) está lista
 en un tercio del tiempo. Las otras dos semillas sirven para las curvas.
 
+**2026-11-29 · Los 4 modelos de CPU se buscan en el PC local, no en el Pod.** Se
+valoró usar las CPU ociosas del Pod. A la vez que las redes, los tiempos de ambas
+familias quedarían contaminados por compartir máquina; después de las redes,
+costaría unas 20 h más de Pod. En local los tiempos salen limpios y es gratis. Las
+pilotos se guardan aparte, en `results/optuna/pilot/` (local y Pod), y los logs
+(`results/logs/`) no se versionan: lo que importa está en los `.db`.
+
 **2026-11-29 · N = 100 intentos por modelo y semilla, para los 7 modelos.** Elegido
 con los costes de las pilotos (`docs/costes.md`). Estimación con 3 semillas:
 - unas 51 h de RTX 5090 para las tres redes (~71 $), el 80 % de ellas de
