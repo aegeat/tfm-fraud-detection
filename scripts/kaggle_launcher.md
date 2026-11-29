@@ -51,8 +51,28 @@ PyTorch no se reinstala: se usa el de Kaggle (ver `docs/decisiones.md`).
 
 ```python
 !python -c "import torch, pandas, sklearn; print('torch', torch.__version__, '| GPU', torch.cuda.is_available(), '| pandas', pandas.__version__, '| sklearn', sklearn.__version__)"
+!pip install -q pytest==9.2.0
 !python -m pytest -q
 ```
+
+Al instalar, pip muestra avisos de conflictos con librerías preinstaladas de
+Kaggle (ydata-profiling, google-colab, cudf, numba...) que prefieren versiones
+antiguas de pandas o numpy. El proyecto no las usa: se pueden ignorar. Solo
+importan errores del tipo "Could not find a version" o "Failed building wheel".
+
+### 3b. Medir una época de cada red (opcional, unos minutos)
+
+Entrena cada red con sus hiperparámetros por defecto durante una sola época y
+muestra el tiempo. Sirve para estimar el coste de una búsqueda antes de lanzarla.
+
+```python
+!python -m src.train --config configs/kaggle.yaml --model mlp --max-epochs 1
+!python -m src.train --config configs/kaggle.yaml --model tabm --max-epochs 1
+!python -m src.train --config configs/kaggle.yaml --model ft_transformer --max-epochs 1
+```
+
+Si el código ha cambiado en GitHub después de clonar, actualizarlo antes con
+`!git pull` (desde `/tmp/tfm`).
 
 ### 4. Lanzar la búsqueda
 
