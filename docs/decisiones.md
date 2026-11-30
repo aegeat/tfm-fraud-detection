@@ -437,3 +437,11 @@ sobreajustarse con ~1.400 fraudes en validación; la isotónica sí. Las puntuac
 se recortan a [1e-6, 1 - 1e-6] antes del logit (Random Forest da 0 y 1 exactos).
 Limitación: la tasa de fraude sube en test, así que las probabilidades calibradas
 quedan algo bajas; afecta por igual a todos los modelos.
+
+**2026-11-30 · La evaluación final guarda los modelos entrenados.** Así el autor
+puede hacer inferencia en local (CPU) y, si conviene, una demo en la defensa. La
+búsqueda solo guarda hiperparámetros y resultados. Redes: pesos con `torch.save` y
+carga en CPU con `map_location="cpu"`. Hay que guardar también el preprocesado
+ajustado en train. Las cifras del TFM salen de la ejecución final, no de la
+inferencia local, porque CPU y GPU no dan resultados idénticos al último decimal.
+Formato y qué se guarda exactamente: pendiente de decidir al escribir ese script.
