@@ -58,21 +58,30 @@ nohup sh -c 'for m in mlp tabm ft_transformer; do python -u -m src.search --conf
 - Ver el progreso: `tail -f /workspace/results/logs/pilot.log`. `Ctrl+C` deja de
   mirar el log, pero no detiene la ejecución.
 - ¿Sigue en marcha?: `ps aux | grep src.search` y `nvidia-smi`.
-- Los estudios quedan en `/workspace/results/optuna/<modelo>.db`. Si la ejecución
-  se corta, al relanzar el mismo comando la búsqueda continúa donde se quedó.
+- Los estudios quedan en `/workspace/results/optuna/<modelo>_seed<semilla>.db`, un
+  archivo por modelo y semilla. Si la ejecución se corta, al relanzar el mismo
+  comando la búsqueda continúa donde se quedó.
 
 ### Búsqueda completa de las redes (N = 100, semillas 0, 1 y 2)
 
 Las pilotos se apartan antes a `pilot/`, para no mezclarlas con la búsqueda
 definitiva. Una sola GPU: todo en serie, semilla a semilla. Cada combinación de red
-y semilla escribe su propio log.
+y semilla escribe su propio log; con `>>` se añade al final, así que relanzar no
+borra el log anterior.
 
 ```bash
 mkdir -p /workspace/results/optuna/pilot /workspace/results/logs
 mv /workspace/results/optuna/*.db /workspace/results/optuna/pilot/
 cd /workspace/tfm
-nohup sh -c 'for s in 0 1 2; do for m in mlp tabm ft_transformer; do python -u -m src.search --config configs/runpod.yaml --model $m --n-trials 100 --seed $s > /workspace/results/logs/search_${m}_seed${s}.log 2>&1; done; done' > /dev/null 2>&1 &
+nohup sh -c 'for s in 0 1 2; do for m in mlp tabm ft_transformer; do python -u -m src.search --config configs/runpod.yaml --model $m --n-trials 100 --seed $s >> /workspace/results/logs/search_${m}_seed${s}.log 2>&1; done; done' > /workspace/results/logs/loop.log 2>&1 &
 ```
+
+La salida del propio bucle va a `loop.log`: si `sh` no puede ejecutar una búsqueda
+(por ejemplo, porque no puede crear su log), el aviso queda ahí.
+
+Hasta el 2026-11-30 cada modelo guardaba todas sus semillas en un solo archivo
+(`<modelo>.db`). Para pasar uno de esos archivos al formato actual:
+`python -m src.split_studies /workspace/results/optuna/<modelo>.db`.
 
 Progreso (intentos terminados en cada log):
 
@@ -95,7 +104,9 @@ for %s in (0 1 2) do @for %m in (logreg rf xgboost lightgbm) do python -u -m src
 ```
 
 Si se corta (apagado, cierre de la ventana), se relanza la misma línea: cada
-búsqueda continúa donde se quedó.
+búsqueda continúa donde se quedó. Si los estudios de esa máquina siguen en el
+formato antiguo (`<modelo>.db`, todas las semillas juntas), antes hay que separarlos
+con `python -m src.split_studies results/optuna/<modelo>.db`.
 
 ## Al terminar
 

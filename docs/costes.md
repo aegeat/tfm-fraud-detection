@@ -136,6 +136,29 @@ de 464) tardó 2,0 min, frente a 19,5 min un modelo de tamaño parecido en la T4
 de FT-Transformer (4 bloques de 312) tardó 8,2 min; en la T4 pasó de una hora sin
 terminar.
 
+### Búsqueda completa de las redes en RunPod (N = 100, RTX 5090)
+
+Duración de cada búsqueda, de la primera línea del log (creación del estudio) al
+último intento. Horas del Pod (UTC). Medición a 2026-11-30 11:16 UTC.
+
+| Búsqueda | Inicio | Fin | Duración | Min/intento |
+|---|---|---|---|---|
+| MLP, semilla 0 | 11-29 17:33 | 11-29 18:16 | 42 min | 0,42 |
+| TabM, semilla 0 | 11-29 18:16 | 11-29 20:54 | 2 h 38 min | 1,58 |
+| FT-Transformer, semilla 0 | 11-29 20:54 | 11-30 09:30 | 12 h 36 min | 7,56 |
+| MLP, semilla 1 | 11-30 09:30 | 11-30 10:45 | 1 h 15 min | 0,75 |
+| TabM, semilla 1 (12 intentos) | 11-30 10:45 | en curso | | 2,38 |
+
+La semilla 0 completa (las tres redes) tardó 15 h 57 min. El coste por intento
+depende de la zona que explore la búsqueda: el MLP de la semilla 1 tardó un 76 %
+más que el de la semilla 0. Lo mismo pasa con XGBoost en local (153 s de media
+por intento en la semilla 0 y 245 s en la semilla 1): con tasas de aprendizaje
+bajas necesita muchos más árboles.
+
+Gasto en RunPod: 26,32 $ hasta 2026-11-30 11:16 UTC, incluidas las pruebas y la
+piloto previas a la búsqueda (unas 19 h de Pod a ~1,40 $/h: 1,39 $/h de GPU más
+los discos).
+
 ### Kaggle: intentos de FT-Transformer que no llegaron a terminar
 
 FT-Transformer, primer intento (4 bloques de 312): una época tardó unos 3,5 min
@@ -145,6 +168,6 @@ Kaggle cerró la sesión por inactividad.
 
 ## Pendiente
 
-- Fijar N con todos los costes por intento (piloto completa a 2026-11-29).
-  FT-Transformer no se llegó a medir en CPU: una época no terminó en más de una
-  hora de pruebas.
+- Completar la tabla de la búsqueda en RunPod y los tiempos de los modelos de CPU
+  cuando terminen (N = 100 ya fijado). FT-Transformer no se llegó a medir en CPU:
+  una época no terminó en más de una hora de pruebas.

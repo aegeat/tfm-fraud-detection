@@ -406,6 +406,38 @@ https://docs.runpod.io/pods/connect-to-a-pod.md, https://docs.runpod.io/pods/con
 - Centro de datos EU-CZ-1, Secure Cloud. `/workspace` es el volumen de red
   (sistema de archivos MooseFS, `mfs#eu-cz-1.runpod.net`).
 
+### Incidencia del volumen de red (2026-11-30)
+
+Observado por el autor (no es una fuente externa):
+- Hacia las 13:59 UTC murió la búsqueda de TabM (semilla 1, intento 85). Desde
+  entonces, leer `results/logs/search_tabm_seed1.log` y `results/optuna/tabm.db` se
+  cuelga, y ni `timeout` corta la lectura (espera de E/S no interrumpible).
+- `ls` y la escritura de archivos nuevos siguen funcionando.
+- El bucle pasó al MLP de la semilla 2 a las 15:07 UTC, y `ls` no mostraba ningún log
+  de FT-Transformer de la semilla 1. Pero `ft_transformer.db`, descargado después,
+  contiene ese estudio (intentos 14:30-14:42 UTC): FT-Transformer sí llegó a correr.
+  El volumen perdió escrituras de esa franja. El log desapareció, el tamaño y la
+  fecha de `ft_transformer.db` se quedaron en los de las 09:30, y el archivo quedó
+  truncado (79 páginas según su cabecera, 78 en disco).
+- JupyterLab se quedó en "initializing", y la descarga de archivos daba "network
+  issue". Reiniciar el Pod no lo arregló. Más tarde, `mlp.db` y `ft_transformer.db`
+  sí se pudieron descargar; `tabm.db`, no.
+
+Página de estado de RunPod (https://uptime.runpod.io/), búsqueda web del 2026-11-30:
+no aparece ninguna incidencia de noviembre de 2026 en EU-CZ-1.
+
+API S3 de los volúmenes de red (https://docs.runpod.io/storage/s3-api, consultada el
+2026-11-30): permite listar, subir y descargar archivos del volumen sin ningún Pod
+encendido, con la AWS CLI (`aws s3 cp --region <centro> --endpoint-url
+https://s3api-<centro>.runpod.io/ s3://<ID del volumen>/<ruta> <destino>`). Las claves
+se crean en la consola (*Settings → S3 API Keys*). Solo funciona con volúmenes de red
+y en algunos centros de datos. La raíz del bucket es la raíz del volumen, que en el
+Pod es `/workspace`. Con errores 502, la documentación recomienda subir
+`AWS_MAX_ATTEMPTS` a 10 o más. La última de ese
+centro de datos es un problema de red del 19 de agosto de 2026
+(https://uptime.runpod.io/incident/1021847), resuelto en una hora. NO verificado que
+el resultado de la búsqueda refleje el estado de hoy.
+
 ### RTX PRO 4500 (Blackwell)
 
 Búsqueda web del 2026-11-29, cuando en EU-CZ-1 (centro de datos del volumen de red)

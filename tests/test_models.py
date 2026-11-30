@@ -141,6 +141,38 @@ def test_resumed_search_does_not_repeat_params(tmp_path):
     assert study.sampler._n_startup_trials == 20  # también tras reanudar
 
 
+def test_one_study_file_per_model_and_seed(tmp_path):
+    from src.search import study_path
+
+    assert study_path(tmp_path, "mlp", 2) == tmp_path / "mlp_seed2.db"
+    assert study_path(tmp_path, "mlp", 0, sample_frac=0.1) == tmp_path / "mlp_seed0_frac0.1.db"
+
+
+def test_split_studies_copies_each_seed_to_its_own_file(tmp_path):
+    from src.split_studies import split_studies
+
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    data = prepare_data("logreg", make_frame(300, 0), make_frame(100, 1), make_frame(100, 2))
+    combined = f"sqlite:///{(tmp_path / 'logreg.db').as_posix()}"  # formato antiguo: varias semillas
+    run_search("logreg", data, n_trials=2, seed=0, storage=combined)
+    run_search("logreg", data, n_trials=3, seed=1, storage=combined)
+
+    out_dir = tmp_path / "split"
+    out_dir.mkdir()
+    targets = split_studies(tmp_path / "logreg.db", out_dir=out_dir)
+    assert sorted(t.name for t in targets) == ["logreg_seed0.db", "logreg_seed1.db"]
+
+    original = optuna.load_study(study_name="logreg_seed1", storage=combined)
+    copy = optuna.load_study(study_name="logreg_seed1", storage=f"sqlite:///{(out_dir / 'logreg_seed1.db').as_posix()}")
+    assert [t.value for t in copy.trials] == [t.value for t in original.trials]
+    assert copy.trials[0].user_attrs["train_seconds"] == original.trials[0].user_attrs["train_seconds"]
+    assert copy.trials[0].datetime_start == original.trials[0].datetime_start
+
+    # nunca sobrescribe
+    with pytest.raises(FileExistsError):
+        split_studies(tmp_path / "logreg.db", ["logreg_seed0"], out_dir=out_dir)
+
+
 def test_ft_transformer_uses_smaller_eval_batch():
     data = prepare_data("ft_transformer", make_frame(300, 0), make_frame(100, 1), make_frame(100, 2))
     model = MODELS["ft_transformer"].train(MODELS["ft_transformer"].DEFAULT_PARAMS, data, seed=0, max_epochs=1)

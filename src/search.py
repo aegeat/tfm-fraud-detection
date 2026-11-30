@@ -2,13 +2,15 @@
 
     python -m src.search --config configs/local.yaml --model xgboost --n-trials 20
 
-Criterio: recall al 5 % de FPR en validación. El estudio se guarda en SQLite
-(results/optuna/<modelo>.db); si ya existe, la búsqueda continúa donde se quedó.
+Criterio: recall al 5 % de FPR en validación. Cada estudio (modelo y semilla) se
+guarda en su propio archivo SQLite (results/optuna/<modelo>_seed<semilla>.db); si ya
+existe, la búsqueda continúa donde se quedó.
 """
 import argparse
 import os
 import platform
 import time
+from pathlib import Path
 
 import numpy as np
 import optuna
@@ -53,6 +55,16 @@ def environment_info():
         "cpu": cpu_model(),
         "cpu_count": os.cpu_count(),
     }
+
+
+def study_path(study_dir, model_name, seed, sample_frac=1.0):
+    """Archivo SQLite de un estudio: uno por modelo y semilla, para que un archivo
+    dañado no se lleve por delante las demás semillas. Las pruebas con submuestra
+    van a otro archivo, para no mezclarse con la búsqueda real."""
+    name = f"{model_name}_seed{seed}"
+    if sample_frac != 1.0:
+        name += f"_frac{sample_frac}"
+    return Path(study_dir) / f"{name}.db"
 
 
 def run_search(model_name, data, n_trials, seed, storage=None):
@@ -118,9 +130,7 @@ if __name__ == "__main__":
 
     study_dir = resolve_path(config["results_dir"]) / "optuna"
     study_dir.mkdir(parents=True, exist_ok=True)
-    # Las pruebas con submuestra van a otro archivo, para no mezclarse con la búsqueda real
-    name = args.model if args.sample_frac == 1.0 else f"{args.model}_frac{args.sample_frac}"
-    storage = f"sqlite:///{(study_dir / name).as_posix()}.db"
+    storage = f"sqlite:///{study_path(study_dir, args.model, args.seed, args.sample_frac).as_posix()}"
     study = run_search(args.model, data, args.n_trials, args.seed, storage=storage)
 
     completed = study.get_trials(states=[optuna.trial.TrialState.COMPLETE])

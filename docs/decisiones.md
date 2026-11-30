@@ -210,6 +210,29 @@ tras la fase aleatoria de TPE. Es la mitad de lo que TabR da a los GBDT (200). S
 curvas de "mejor resultado frente a número de intentos" no se aplanan, se pueden
 añadir intentos a los 7 modelos por igual (la búsqueda es reanudable).
 
+**2026-11-30 · Un archivo SQLite por modelo y semilla** (`<modelo>_seed<semilla>.db`,
+`study_path` en `src/search.py`). Sustituye a un archivo por modelo con todas sus
+semillas. Motivo: un fallo del volumen de red de RunPod dejó ilegible `tabm.db`, y
+con él las semillas 0 y 1 de TabM. Con un archivo por semilla, un daño afecta a una
+sola. Los archivos antiguos se separan con `src/split_studies.py`. Los logs del Pod
+se añaden (`>>`) en lugar de sobrescribirse, y la salida del bucle va a `loop.log`.
+
+**2026-11-30 · Recuperación tras el fallo del volumen de red** (detalle en
+`docs/fuentes.md`, sección RunPod):
+- **TabM, semillas 0 y 1:** se repiten desde cero. `tabm.db` no se puede leer ni
+  descargar. No se borra, por si RunPod lo recupera. Con la misma semilla y la GPU
+  determinista, la semilla 0 debería reproducir los mismos intentos. El log de la
+  semilla 0 sí se puede leer y sirve para comprobarlo.
+- **FT-Transformer, semilla 0:** recuperada entera (100 intentos, mejor 0,5571 en el
+  intento 67). El archivo quedó truncado: la cabecera dice 79 páginas y tiene 78. Se
+  completa una copia con una página de ceros, Optuna la lee entera y se copia a un
+  archivo nuevo y sano (`PRAGMA integrity_check` = ok).
+- **FT-Transformer, semilla 1:** había empezado (2 intentos completos, 14:30-14:42
+  UTC), pero sus parámetros estaban en la página perdida. Se descarta y se repite
+  desde cero.
+- **MLP:** `mlp.db` está sano (semillas 0 y 1 completas; de la semilla 2, 76 intentos
+  completos). Se separa por semillas y la 2 continúa donde se quedó.
+
 **2026-11-28 · GBDT: máximo de 4.000 árboles y paciencia de 200 rondas (SUSTITUIDA por la entrada siguiente)**
 (`src/models/common.py`). Sustituye a 2.000 y 50. Son los valores de la fuente de
 los espacios de búsqueda: su rango de tasa de aprendizaje baja hasta 0,001 y con
