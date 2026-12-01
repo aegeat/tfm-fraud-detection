@@ -6,3 +6,4 @@ datasets/*
 CLAUDE.md
 *.egg-info/
 results/logs/
+results/optuna/old_format/
