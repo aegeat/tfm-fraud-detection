@@ -426,6 +426,19 @@ Observado por el autor (no es una fuente externa):
 Página de estado de RunPod (https://uptime.runpod.io/), búsqueda web del 2026-11-30:
 no aparece ninguna incidencia de noviembre de 2026 en EU-CZ-1.
 
+Soporte de RunPod (https://www.runpod.io/contact-us, búsqueda del 2026-11-30): correo
+help@runpod.io, con respuesta en 3-5 días laborables, o un ticket en
+https://contact.runpod.io/hc/en-us/requests/new. El formulario de la consola
+respondió con un asistente de IA, sin botón para enviar el caso a una persona.
+
+SQLite sobre sistemas de archivos en red (https://sqlite.org/useovernet.html,
+búsqueda del 2026-11-30; solo vistos fragmentos de la página): los mantenedores no
+lo recomiendan ni lo soportan. La sincronización a disco es menos fiable que en local,
+y algunos sistemas implementan mal los bloqueos, lo que ha corrompido bases de
+datos. Aquí cada archivo lo escribe un solo proceso, así que los bloqueos no
+deberían ser la causa. Lo que hace a SQLite más vulnerable es que el sistema de
+archivos no garantice las escrituras.
+
 API S3 de los volúmenes de red (https://docs.runpod.io/storage/s3-api, consultada el
 2026-11-30): permite listar, subir y descargar archivos del volumen sin ningún Pod
 encendido, con la AWS CLI (`aws s3 cp --region <centro> --endpoint-url
