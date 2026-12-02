@@ -217,6 +217,14 @@ con él las semillas 0 y 1 de TabM. Con un archivo por semilla, un daño afecta 
 sola. Los archivos antiguos se separan con `src/split_studies.py`. Los logs del Pod
 se añaden (`>>`) en lugar de sobrescribirse, y la salida del bucle va a `loop.log`.
 
+**2026-12-02 · Curvas de "mejor resultado frente a número de intentos": una sola
+figura con los 7 modelos** (`figures/search_curves.png`, `src/figures.py`). Por
+modelo, la media de las 3 semillas (línea) y el rango entre la peor y la mejor
+(banda). Se eligió frente a 7 paneles porque una figura muestra a la vez si las
+curvas se aplanan y que los cinco modelos principales se solapan dentro del ruido
+de la búsqueda. Las referencias van en gris. Los cuatro colores de bajo contraste
+obligan a acompañarla de la tabla de valores.
+
 **2026-11-30 · Recuperación tras el fallo del volumen de red** (detalle en
 `docs/fuentes.md`, sección RunPod):
 - **TabM, semillas 0 y 1:** se repiten desde cero. `tabm.db` no se puede leer ni

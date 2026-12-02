@@ -173,6 +173,18 @@ def test_split_studies_copies_each_seed_to_its_own_file(tmp_path):
         split_studies(tmp_path / "logreg.db", ["logreg_seed0"], out_dir=out_dir)
 
 
+def test_best_so_far_is_running_maximum_in_trial_order(tmp_path):
+    from src.figures import best_so_far
+
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    study = optuna.create_study(direction="maximize")
+    for value in (0.3, 0.5, 0.4, 0.6):
+        study.add_trial(optuna.trial.create_trial(value=value))
+    running = study.ask()  # un intento sin terminar no cuenta
+    assert list(best_so_far(study)) == [0.3, 0.5, 0.5, 0.6]
+    study.tell(running, state=optuna.trial.TrialState.FAIL)
+
+
 def test_ft_transformer_uses_smaller_eval_batch():
     data = prepare_data("ft_transformer", make_frame(300, 0), make_frame(100, 1), make_frame(100, 2))
     model = MODELS["ft_transformer"].train(MODELS["ft_transformer"].DEFAULT_PARAMS, data, seed=0, max_epochs=1)

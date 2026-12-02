@@ -158,22 +158,37 @@ terminar.
 
 ### Búsqueda completa de las redes en RunPod (N = 100, RTX 5090)
 
-Duración de cada búsqueda, de la primera línea del log (creación del estudio) al
-último intento. Horas del Pod (UTC). Medición a 2026-11-30 11:16 UTC.
+Terminada el 2026-12-02 a las 16:49 UTC. Datos de los `.db` definitivos: "horas"
+es la suma de la duración de los 100 intentos (entrenamiento más evaluación, sin
+contar pausas); los minutos por intento son de entrenamiento (`train_seconds`).
 
-| Búsqueda | Inicio | Fin | Duración | Min/intento |
-|---|---|---|---|---|
-| MLP, semilla 0 | 11-29 17:33 | 11-29 18:16 | 42 min | 0,42 |
-| TabM, semilla 0 | 11-29 18:16 | 11-29 20:54 | 2 h 38 min | 1,58 |
-| FT-Transformer, semilla 0 | 11-29 20:54 | 11-30 09:30 | 12 h 36 min | 7,56 |
-| MLP, semilla 1 | 11-30 09:30 | 11-30 10:45 | 1 h 15 min | 0,75 |
-| TabM, semilla 1 (12 intentos) | 11-30 10:45 | en curso | | 2,38 |
+| Red | Semilla | Horas | Min/intento (media) | Mediana | Máximo | Mejor recall (val) |
+|---|---|---|---|---|---|---|
+| MLP | 0 | 0,71 | 0,42 | 0,39 | 1,1 | 0,5549 |
+| MLP | 1 | 1,24 | 0,73 | 0,74 | 1,3 | 0,5542 |
+| MLP | 2 | 1,38 | 0,82 | 0,76 | 1,4 | 0,5542 |
+| TabM | 0 (repetida) | 2,54 | 1,51 | 1,33 | 3,8 | 0,5578 |
+| TabM | 1 (repetida) | 3,74 | 2,23 | 1,98 | 7,1 | 0,5563 |
+| TabM | 2 | 3,90 | 2,33 | 1,96 | 7,4 | 0,5542 |
+| FT-Transformer | 0 | 12,60 | 7,54 | 6,90 | 15,2 | 0,5571 |
+| FT-Transformer | 1 | 29,94 | 17,93 | 20,43 | 30,5 | 0,5507 |
+| FT-Transformer | 2 | 7,60 | 4,55 | 4,02 | 23,4 | 0,5528 |
+| **Total** | | **63,6** | | | | |
 
-La semilla 0 completa (las tres redes) tardó 15 h 57 min. El coste por intento
-depende de la zona que explore la búsqueda: el MLP de la semilla 1 tardó un 76 %
-más que el de la semilla 0. Lo mismo pasa con XGBoost en local (153 s de media
-por intento en la semilla 0 y 245 s en la semilla 1): con tasas de aprendizaje
-bajas necesita muchos más árboles.
+- FT-Transformer se lleva el 79 % del tiempo de GPU.
+- El coste por intento depende mucho de la zona que explore TPE: la semilla 1 de
+  FT-Transformer tardó 4 veces más que la 2. Lo mismo pasa con XGBoost en local:
+  con tasas de aprendizaje bajas necesita muchos más árboles.
+- La semilla 2 del MLP se hizo en dos tramos: 76 intentos el 2026-11-30 y los 24
+  restantes el 2026-12-02. Su archivo conserva además un intento marcado como
+  "RUNNING", cortado al reiniciar el Pod; no cuenta.
+- Además de estas 63,6 h, la incidencia del volumen de red costó unas 7,5 h de GPU
+  (ver `docs/decisiones.md`, 2026-11-30). RunPod lo compensó con 11 $ de crédito.
+
+**Gasto total en RunPod hasta parar el Pod (2026-12-02): 101,22 $.** Se cargaron
+100 $ (50 + 35 + 15) más 11 $ de crédito, y quedan 9,78 $. Incluye la puesta a
+punto, la piloto, las 63,6 h de búsqueda y la incidencia. El volumen de red se sigue
+cobrando aparte (10 GB a 0,07 $/GB/mes) hasta que se borre.
 
 Gasto en RunPod: 26,32 $ hasta 2026-11-30 11:16 UTC, incluidas las pruebas y la
 piloto previas a la búsqueda (unas 19 h de Pod a ~1,40 $/h: 1,39 $/h de GPU más
@@ -188,6 +203,5 @@ Kaggle cerró la sesión por inactividad.
 
 ## Pendiente
 
-- Completar la tabla de la búsqueda en RunPod y los tiempos de los modelos de CPU
-  cuando terminen (N = 100 ya fijado). FT-Transformer no se llegó a medir en CPU:
-  una época no terminó en más de una hora de pruebas.
+- FT-Transformer no se llegó a medir en CPU: una época no terminó en más de una hora
+  de pruebas.

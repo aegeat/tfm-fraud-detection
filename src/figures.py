@@ -5,14 +5,89 @@
 import argparse
 
 import matplotlib.pyplot as plt
+import numpy as np
+import optuna
 
 from src.config import load_config, resolve_path
 from src.data import TEST_MONTHS, TRAIN_MONTHS, VAL_MONTHS, load_data
 from src.preprocessing import TARGET
+from src.search import N_STARTUP_TRIALS, study_path
 
 # Un color por partición, el mismo en todas las figuras del proyecto
 SPLIT_COLORS = {"Entrenamiento": "#257de0", "Validación": "#f47230", "Test": "#00b894"}
 SPLIT_MONTHS = {"Entrenamiento": TRAIN_MONTHS, "Validación": VAL_MONTHS, "Test": TEST_MONTHS}
+
+# Modelos en orden fijo, con su nombre en la memoria y su color. Los cinco que se
+# comparan llevan los cinco primeros colores de la paleta, siempre en este orden;
+# las dos referencias van en gris, porque solo dan contexto.
+MODEL_STYLES = {
+    "xgboost": ("XGBoost", "#257de0"),
+    "lightgbm": ("LightGBM", "#f47230"),
+    "mlp": ("MLP", "#00b894"),
+    "tabm": ("TabM", "#f2a600"),
+    "ft_transformer": ("FT-Transformer", "#ee7fac"),
+    "rf": ("Random Forest", "#8c8c8c"),
+    "logreg": ("Regresión logística", "#b5b5b5"),
+}
+SEARCH_SEEDS = (0, 1, 2)
+
+
+def decimal_comma(digits):
+    """Formateador de ejes con coma decimal."""
+    return lambda v, _: f"{v:.{digits}f}".replace(".", ",")
+
+
+def best_so_far(study):
+    """Mejor valor encontrado tras cada intento completado (en orden de intento)."""
+    completed = study.get_trials(states=[optuna.trial.TrialState.COMPLETE])
+    values = [t.value for t in sorted(completed, key=lambda t: t.number)]
+    return np.maximum.accumulate(values)
+
+
+def load_search_curves(study_dir, models=MODEL_STYLES, seeds=SEARCH_SEEDS):
+    """{modelo: matriz (semillas × intentos)} con el mejor valor tras cada intento."""
+    curves = {}
+    for model in models:
+        rows = []
+        for seed in seeds:
+            path = study_path(study_dir, model, seed)
+            study = optuna.load_study(study_name=path.stem, storage=f"sqlite:///{path.as_posix()}")
+            rows.append(best_so_far(study))
+        curves[model] = np.vstack(rows)
+    return curves
+
+
+def plot_search_curves(curves, path):
+    """Mejor recall en validación frente al número de intentos: media de las
+    semillas (línea) y rango entre la peor y la mejor semilla (banda)."""
+    fig, ax = plt.subplots(figsize=(7.5, 4.5))
+    for model, (label, color) in MODEL_STYLES.items():
+        values = curves[model]
+        x = np.arange(1, values.shape[1] + 1)
+        ax.fill_between(x, values.min(axis=0), values.max(axis=0), color=color, alpha=0.15, linewidth=0)
+        ax.plot(x, values.mean(axis=0), color=color, linewidth=2, label=label)
+
+    # Fin de la fase aleatoria de TPE
+    ax.axvline(N_STARTUP_TRIALS, color="#c2c2c2", linewidth=1, linestyle=(0, (3, 3)))
+    ax.annotate(
+        f"Fin de los {N_STARTUP_TRIALS} intentos aleatorios", xy=(N_STARTUP_TRIALS, 0), xycoords=("data", "axes fraction"),
+        xytext=(4, 4), textcoords="offset points", fontsize=8, color="#666666",
+    )
+
+    ax.set_xlabel("Número de intentos")
+    ax.set_ylabel("Mejor recall al 5 % de FPR (validación)")
+    ax.set_xlim(1, 100)
+    ax.yaxis.set_major_formatter(decimal_comma(3))
+    ax.grid(axis="y", color="#e7e7e7", linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.spines[["left", "bottom"]].set_color("#c2c2c2")
+    ax.tick_params(colors="#666666", length=0)
+    ax.legend(frameon=False, fontsize=9, loc="center left", bbox_to_anchor=(1, 0.5))
+
+    fig.tight_layout()
+    fig.savefig(path, dpi=300)
+    plt.close(fig)
 
 
 def plot_fraud_rate_by_month(df, path):
@@ -28,7 +103,7 @@ def plot_fraud_rate_by_month(df, path):
     ax.set_ylabel("Solicitudes fraudulentas (%)")
     ax.set_xticks(rate.index)
     ax.set_ylim(0, rate.max() * 1.18)
-    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.1f}".replace(".", ","))
+    ax.yaxis.set_major_formatter(decimal_comma(1))
     ax.grid(axis="y", color="#e5e5e5", linewidth=0.8)
     ax.set_axisbelow(True)
     ax.spines[["top", "right", "left"]].set_visible(False)
@@ -48,4 +123,8 @@ if __name__ == "__main__":
     figures_dir = resolve_path("figures")
     df = load_data(config)
     plot_fraud_rate_by_month(df, figures_dir / "fraud_rate_by_month.png")
+
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    curves = load_search_curves(resolve_path(config["results_dir"]) / "optuna")
+    plot_search_curves(curves, figures_dir / "search_curves.png")
     print(f"Figuras guardadas en {figures_dir}")
