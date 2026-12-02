@@ -4,3 +4,6 @@
 
 data_dir: /workspace/data
 results_dir: /workspace/results
+
+# País del centro de datos (EU-CZ-1), para CodeCarbon (ver src/evaluate.py)
+country_iso_code: CZE

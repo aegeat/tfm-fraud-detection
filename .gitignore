@@ -7,3 +7,5 @@ CLAUDE.md
 *.egg-info/
 results/logs/
 results/optuna/old_format/
+results/final/predictions/
+results/final/models/

@@ -185,6 +185,35 @@ def test_best_so_far_is_running_maximum_in_trial_order(tmp_path):
     study.tell(running, state=optuna.trial.TrialState.FAIL)
 
 
+@pytest.mark.parametrize("name", ["logreg", "mlp"])  # un modelo joblib y una red
+def test_final_evaluation_saves_runs_and_resumes(name, tmp_path):
+    import json
+
+    from src.evaluate import evaluate_model
+
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    data = prepare_data(name, make_frame(300, 0), make_frame(100, 1), make_frame(100, 2))
+    study_dir = tmp_path / "optuna"
+    study_dir.mkdir()
+    for search_seed in (0, 1, 2):
+        storage = f"sqlite:///{(study_dir / f'{name}_seed{search_seed}.db').as_posix()}"
+        run_search(name, data, n_trials=1, seed=search_seed, storage=storage)
+
+    out_dir = tmp_path / "final"
+    written = evaluate_model(name, data, study_dir, out_dir, "ESP", seeds=(100,))
+    assert len(written) == 3  # 3 configuraciones × 1 semilla
+
+    record = json.loads(written[0].read_text(encoding="utf-8"))
+    assert record["seed"] == 100 and record["search_seed"] in (0, 1, 2)
+    assert record["train_seconds"] > 0 and record["energy_kwh"]["total"] >= 0
+    assert (out_dir / "models" / record["model_file"]).exists()
+    scores = np.load(out_dir / "predictions" / f"{written[0].stem}.npz")
+    assert scores["val"].shape == (100,) and scores["test"].shape == (100,)
+
+    # al relanzar no repite nada
+    assert evaluate_model(name, data, study_dir, out_dir, "ESP", seeds=(100,)) == []
+
+
 def test_ft_transformer_uses_smaller_eval_batch():
     data = prepare_data("ft_transformer", make_frame(300, 0), make_frame(100, 1), make_frame(100, 2))
     model = MODELS["ft_transformer"].train(MODELS["ft_transformer"].DEFAULT_PARAMS, data, seed=0, max_epochs=1)

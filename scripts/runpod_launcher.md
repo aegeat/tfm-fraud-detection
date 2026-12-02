@@ -92,6 +92,18 @@ grep -c "finished with value" /workspace/results/logs/search_*.log
 Si el Pod se reinicia o el proceso muere, se relanza el mismo `nohup` (sin el `mv`):
 cada búsqueda continúa donde se quedó, y las ya completas solo imprimen su resumen.
 
+### Evaluación final de las redes (3 configuraciones × 5 semillas)
+
+Requiere tener en `/workspace/results/optuna/` los 9 `.db` de las redes
+(`<red>_seed<0|1|2>.db`). Es reanudable: lo ya hecho no se repite.
+
+```bash
+cd /workspace/tfm && nohup sh -c 'for m in mlp tabm ft_transformer; do python -u -m src.evaluate --config configs/runpod.yaml --model $m >> /workspace/results/logs/final_${m}.log 2>&1; done' > /workspace/results/logs/final_loop.log 2>&1 &
+```
+
+Resultados en `/workspace/results/final/`: `runs/` (un JSON por entrenamiento),
+`predictions/` y `models/`. Se descarga la carpeta `final` entera a `results/final/`.
+
 ## Modelos de CPU (en el PC local, Windows)
 
 Regresión logística, Random Forest, XGBoost y LightGBM se buscan en local (ver
@@ -107,6 +119,12 @@ Si se corta (apagado, cierre de la ventana), se relanza la misma línea: cada
 búsqueda continúa donde se quedó. Si los estudios de esa máquina siguen en el
 formato antiguo (`<modelo>.db`, todas las semillas juntas), antes hay que separarlos
 con `python -m src.split_studies results/optuna/<modelo>.db`.
+
+Evaluación final de los modelos de CPU, también en `cmd`:
+
+```bat
+for %m in (logreg rf xgboost lightgbm) do python -u -m src.evaluate --config configs/local.yaml --model %m >> results\logs\final_%m.log 2>&1
+```
 
 ## Al terminar
 

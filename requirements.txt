@@ -17,5 +17,8 @@ rtdl_revisiting_models==0.0.2
 # Búsqueda de hiperparámetros
 optuna==5.1.0
 
+# Energía de la evaluación final (ver docs/fuentes.md)
+codecarbon==3.3.3
+
 # Figuras
 matplotlib==3.11.2

@@ -3,3 +3,6 @@
 
 data_dir: datasets
 results_dir: results
+
+# País de la máquina, para CodeCarbon (código ISO de 3 letras; ver src/evaluate.py)
+country_iso_code: ESP

@@ -466,3 +466,32 @@ no había RTX 4090 libres; solo RTX PRO 4500 y RTX 3090.
 NO verificado: las cifras de FP32 que se usaron para elegir la GPU (RTX 4090 ~82
 TFLOPS, RTX 3090 ~36, RTX A5000 ~28, A100 19,5 en FP32 y más en TF32) son de memoria,
 no de la ficha de NVIDIA. La velocidad real se mide en la piloto.
+
+## CodeCarbon (medición de energía)
+
+Búsquedas web del 2026-12-02 (fragmentos; falta leer el código del paquete):
+- Versión: un agregador de PyPI (https://pepy.tech/projects/Codecarbon) da la 3.3.3,
+  publicada el 2026-11-22. NO verificado en PyPI: hay que confirmarla al instalar.
+- Método (https://docs.codecarbon.io/latest/explanation/methodology/): muestrea la
+  potencia de CPU, GPU y RAM a intervalos fijos (`measure_power_secs`, 15 s por
+  defecto) y la integra. Multiplica por el PUE; las columnas por componente del CSV
+  ya lo incluyen.
+- GPU NVIDIA: se lee con NVML (`nvidia-ml-py`), a nivel de dispositivo. Todo el
+  consumo de la GPU se atribuye a la ejecución; `tracking_mode` solo afecta a CPU y
+  RAM. NO verificado qué contador de NVML usa.
+- CPU: en Linux, RAPL (archivos de `/sys/class/powercap`) si existen y se pueden
+  leer; mide solo los chips de CPU (https://docs.codecarbon.io/latest/explanation/rapl/).
+  En Windows con Intel usaba Intel Power Gadget, que está descontinuado. Sin
+  medición directa, estima con el TDP del modelo de CPU (tabla de más de 2.000 CPU;
+  85 W si no la encuentra) y, si hay `psutil`, con la carga de la CPU.
+- CORREGIDO con el código instalado (codecarbon 3.3.3, comprobado el 2026-12-02):
+  - En Windows 11, la CPU se mide con el Energy Meter Interface de Windows
+    (`codecarbon/core/windows_emi.py`), que da acceso a los contadores RAPL de la
+    CPU, Intel o AMD, sin drivers ni permisos de administrador. Prueba en el
+    portátil (i7-10510U): modo `windows_emi`, unos 13 W de CPU bajo carga.
+  - La RAM se estima (`codecarbon/external/ram.py`): 5 W por módulo en x86; en el
+    portátil salen 10 W.
+  - La GPU NVIDIA se mide con el contador de energía acumulada de NVML
+    (`nvmlDeviceGetTotalEnergyConsumption`, en `core/gpu_nvidia.py`).
+  - En el Pod, la CPU dependerá de que el contenedor deje leer RAPL; si no, se
+    estima. Pendiente de comprobar en la ejecución.

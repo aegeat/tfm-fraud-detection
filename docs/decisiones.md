@@ -217,6 +217,73 @@ con él las semillas 0 y 1 de TabM. Con un archivo por semilla, un daño afecta 
 sola. Los archivos antiguos se separan con `src/split_studies.py`. Los logs del Pod
 se añaden (`>>`) en lugar de sobrescribirse, y la salida del bucle va a `loop.log`.
 
+**2026-12-02 · Configuraciones finales: el mejor intento de cada una de las 3
+búsquedas.** Cada modelo lleva a la evaluación final 3 configuraciones, una por
+semilla de búsqueda, y cada una se entrena con 5 semillas. Se eligió frente a
+quedarse solo con la semilla 0 o con el mejor de los 300 intentos porque mide
+también cuánto cambia el resultado en test según la búsqueda. Los hiperparámetros
+óptimos varían mucho entre semillas (sobre todo `pos_weight` y el tamaño de las
+redes) con casi el mismo recall: el óptimo es una meseta. Coste estimado con los
+tiempos de esos intentos: unas 3,7 h de GPU (3,1 h de FT-Transformer) y 1,3 h de CPU.
+
+**2026-12-02 · En el contraste entra una configuración por modelo, elegida por
+validación.** De las 3 configuraciones de cada modelo se queda la de mejor recall
+medio en validación con sus 5 semillas. De cada familia (GBDT: XGBoost o LightGBM;
+DL: FT-Transformer o TabM), el modelo con mejor valor de ese mismo criterio. Esa
+pareja va al bootstrap pareado sobre el test. Las otras dos configuraciones de cada
+modelo se presentan aparte, como medida de la variabilidad por búsqueda. Se
+descartó meter las 3 configuraciones en el contraste: es menos habitual y más
+difícil de explicar, y aun así había que elegir por validación el modelo de cada
+familia.
+
+**2026-12-02 · Energía: CodeCarbon tal cual en cada máquina, como métrica
+descriptiva.** Se reporta por componente (CPU, GPU, RAM) y se indica qué es medida y
+qué es estimada. En el Pod, la GPU se mide con NVML. En el portátil (Windows 11,
+i7-10510U), la CPU también se mide, con los contadores RAPL que expone Windows (esto
+corrige la idea inicial de que se estimaría por TDP). La RAM se estima en las dos
+máquinas. Ver `docs/fuentes.md`. No entra en el contraste de la hipótesis. Se usa
+`OfflineEmissionsTracker` con el país en la configuración, para no hacer llamadas
+externas de geolocalización. Se
+descartó hacer los modelos de CPU en el Pod: CodeCarbon les atribuiría el consumo en
+reposo de la GPU, la CPU podría seguir siendo estimada y los tiempos dejarían de ser
+comparables con los de la búsqueda.
+
+**2026-12-02 · La evaluación final guarda los 105 modelos y todas las predicciones**
+(7 modelos × 3 configuraciones × 5 semillas). Concreta la entrada del 2026-11-30.
+Las redes se guardan con `torch.save` (el módulo completo) y el resto con `joblib`
+(`src/evaluate.py`). El preprocesado no se guarda: es determinista y se ajusta con
+train en segundos, así que para la inferencia basta con volver a ejecutar `prepare`
+sobre el dataset local. Las puntuaciones en validación y test de cada entrenamiento son la base del
+bootstrap y de las métricas. Modelos y predicciones quedan fuera de git (~1,5 GB
+estimados, casi todo de Random Forest); en el repositorio solo van los resúmenes de
+métricas (CSV/JSON). Se eligió frente a guardar solo la configuración elegida porque
+el código es más sencillo y cualquier análisis posterior se hace sin reentrenar.
+
+**2026-12-02 · Semillas de los entrenamientos finales: 100-104**, ninguna usada en la
+búsqueda. En la búsqueda, la semilla del estudio era también la de entrenamiento, así
+que con 0-4 una de las 5 versiones repetiría el intento ganador, con su valor de
+validación optimista (maldición del ganador), y ese sesgo entraría en la elección
+por validación.
+
+**2026-12-02 · Las 5 semillas de entrenamiento entran en el bootstrap por la media.**
+En cada remuestreo de las filas del test (los mismos índices para los dos modelos)
+se calcula el recall de cada una de las 5 versiones de cada modelo, cada una con su
+umbral fijado en validación. Se promedian y se restan los promedios. Así se estima
+el rendimiento de un modelo entrenado típico, que es lo que plantea la hipótesis. El
+intervalo recoge la incertidumbre de la muestra de test; la variabilidad entre
+semillas se reporta aparte (media y desviación típica). Se descartó promediar las
+puntuaciones en un ensemble, porque cambiaría el modelo evaluado y favorecería de
+forma desigual a las familias (TabM ya es un ensemble). El bootstrap jerárquico, que
+remuestrea también las semillas, queda como posible comprobación de robustez si la
+diferencia sale cerca del límite.
+
+**2026-12-02 · Se confirma N = 100: no se añaden intentos.** Las curvas
+(`figures/search_curves.png`) se aplanan. Entre el intento 50 y el 100, la media de
+las 3 semillas sube 0,0005-0,0026 según el modelo (de 1 a 4 fraudes de unos 1.400
+en validación), menos que la diferencia entre semillas al llegar a 100 (hasta 0,008
+en XGBoost). Pasar a N = 150 costaría unas 32 h de GPU (~45 $) y unas 14 h de CPU,
+para una ganancia esperada de en torno a un fraude.
+
 **2026-12-02 · Curvas de "mejor resultado frente a número de intentos": una sola
 figura con los 7 modelos** (`figures/search_curves.png`, `src/figures.py`). Por
 modelo, la media de las 3 semillas (línea) y el rango entre la peor y la mejor
