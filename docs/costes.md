@@ -17,7 +17,9 @@ junto a cada tiempo.
 
 ## Hardware
 
-- **Local:** Windows 11, CPU de 8 núcleos, sin GPU.
+- **Local:** portátil Lenovo (modelo 20RD0011GE), Windows 11, Intel Core i7-10510U
+  a 1,80 GHz (4 núcleos y 8 hilos), 16 GB de RAM, sin GPU. Las "8 CPU" que aparecen
+  en otras partes de este documento son los 8 hilos.
 - **GPU (Kaggle):** 2 × Tesla T4, `torch` 2.11.0+cu130, Python 3.13 (ver
   `docs/fuentes.md`). Cuota: 30 h de GPU por semana (sin usar a 2026-11-28).
   Solo para la piloto inicial (MLP y TabM).
@@ -26,6 +28,24 @@ junto a cada tiempo.
   (ver `docs/fuentes.md`).
 
 ## Mediciones en local (CPU, Base completo: 675.666 filas de train)
+
+### Búsqueda completa de los modelos de CPU (N = 100, semillas 0, 1 y 2)
+
+Del 2026-11-29 a las 18:40 al 2026-11-30 a las 22:46 (hora local), en serie y sin
+interrupciones: **28,1 h** en total, de las que 27,2 h son de entrenamiento
+(`train_seconds`). El resto es la evaluación en validación. Hardware registrado en
+cada intento: Intel64 Family 6 Model 142 (8 hilos), Windows 11, Python 3.12.10.
+Duración de cada búsqueda (del primer intento al último):
+
+| Modelo | Semilla 0 | Semilla 1 | Semilla 2 |
+|---|---|---|---|
+| Regresión logística | 0,22 h | 0,20 h | 0,17 h |
+| Random Forest | 1,37 h | 1,48 h | 1,40 h |
+| XGBoost | 4,30 h | 7,37 h | 3,05 h |
+| LightGBM | 3,06 h | 2,33 h | 3,10 h |
+
+La semilla 1 de XGBoost tardó más del doble que las otras porque TPE exploró tasas
+de aprendizaje bajas, que necesitan muchos más árboles.
 
 ### Pruebas de un solo entrenamiento con hiperparámetros por defecto
 
