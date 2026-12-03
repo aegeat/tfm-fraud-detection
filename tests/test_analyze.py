@@ -1,0 +1,84 @@
+"""Tests del análisis final (src/analyze.py) con entrenamientos sintéticos."""
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.analyze import analyze, bootstrap_difference
+
+SEEDS = (100, 101, 102, 103, 104)
+
+
+def make_labels(n, seed):
+    return (np.random.default_rng(seed).random(n) < 0.1).astype(int)
+
+
+def write_run(final_dir, model, search_seed, seed, y_val, y_test, signal):
+    """Simula lo que guarda src/evaluate.py: puntuaciones que separan mejor las
+    clases cuanto mayor es `signal`."""
+    rng = np.random.default_rng(1000 * search_seed + seed)
+    name = f"{model}_cfg{search_seed}_seed{seed}"
+    val = 1 / (1 + np.exp(-(signal * y_val + rng.normal(size=len(y_val)))))
+    test = 1 / (1 + np.exp(-(signal * y_test + rng.normal(size=len(y_test)))))
+    np.savez_compressed(final_dir / "predictions" / f"{name}.npz", val=val, test=test)
+    record = {
+        "model": model, "search_seed": search_seed, "seed": seed,
+        "train_seconds": 1.0, "predict_test_seconds": 0.1,
+        "energy_kwh": {"total": 0.003, "cpu": 0.001, "gpu": 0.001, "ram": 0.001},
+    }
+    (final_dir / "runs" / f"{name}.json").write_text(json.dumps(record), encoding="utf-8")
+
+
+@pytest.fixture
+def final_dir(tmp_path):
+    for sub in ("runs", "predictions"):
+        (tmp_path / sub).mkdir()
+    return tmp_path
+
+
+def test_bootstrap_difference_is_paired():
+    hits = np.random.default_rng(0).integers(0, 2, (40, 5)).astype(float)
+    positive_idx = np.arange(40)  # 40 fraudes entre 400 filas
+    same = bootstrap_difference(hits, hits, 400, positive_idx, 200, seed=0)
+    assert np.all(same == 0)  # mismas filas para los dos: diferencia exactamente 0
+    all_vs_none = bootstrap_difference(np.ones((40, 5)), np.zeros((40, 5)), 400, positive_idx, 200, seed=0)
+    assert np.allclose(all_vs_none, 1)
+
+
+def test_analyze_selects_by_validation_and_runs_contrast(final_dir):
+    y_val, y_test = make_labels(2000, 0), make_labels(2000, 1)
+    old_test = np.random.default_rng(2).random(2000) < 0.3
+    signals = {"xgboost": 1.5, "lightgbm": 1.0, "tabm": 2.5, "ft_transformer": 2.0}
+    for model, signal in signals.items():
+        for search_seed in (0, 1, 2):
+            boost = 0.5 if search_seed == 1 else 0.0  # la configuración 1 es la mejor
+            for seed in SEEDS:
+                write_run(final_dir, model, search_seed, seed, y_val, y_test, signal + boost)
+
+    result = analyze(final_dir, y_val, y_test, old_test)
+
+    assert result["dl"]["model"] == "tabm" and result["gbdt"]["model"] == "xgboost"
+    assert result["dl"]["search_seed"] == 1 and result["gbdt"]["search_seed"] == 1
+    low, high = result["ci95"]
+    assert low <= result["difference"] <= high
+    assert result["hypothesis_confirmed"] == (low > 0)
+
+    runs = pd.read_csv(final_dir / "runs_metrics.csv")
+    assert len(runs) == 60
+    assert runs["val_recall"].between(0, 1).all() and runs["test_fpr_ratio_age"].between(0, 1).all()
+    summary = pd.read_csv(final_dir / "configs_summary.csv")
+    assert (summary["n_seeds"] == 5).all()
+    assert summary["selected"].sum() == 4  # una configuración por modelo
+    assert json.loads((final_dir / "contrast.json").read_text(encoding="utf-8")) == result
+
+
+def test_analyze_without_all_contenders_has_no_contrast(final_dir):
+    y_val, y_test = make_labels(500, 0), make_labels(500, 1)
+    for search_seed in (0, 1, 2):
+        for seed in SEEDS:
+            write_run(final_dir, "logreg", search_seed, seed, y_val, y_test, 1.0)
+
+    assert analyze(final_dir, y_val, y_test, np.zeros(500, bool) | (np.arange(500) < 200)) is None
+    assert (final_dir / "configs_summary.csv").exists()
+    assert not (final_dir / "contrast.json").exists()

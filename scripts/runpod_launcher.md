@@ -43,6 +43,11 @@ pip install -q -r requirements.txt
 pip install -q --no-deps -e .
 ```
 
+Si `pip install -r requirements.txt` falla con `Cannot uninstall cryptography ...
+no RECORD file was found` (la instaló Debian, no pip; la pide CodeCarbon), se
+instala antes la nueva encima, sin tocar la del sistema, y se repite:
+`pip install -q --ignore-installed cryptography`.
+
 ## Ejecuciones largas (en segundo plano)
 
 La terminal web no está pensada para procesos largos. Con `nohup ... &` el proceso

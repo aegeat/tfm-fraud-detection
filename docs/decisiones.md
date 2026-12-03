@@ -277,6 +277,17 @@ forma desigual a las familias (TabM ya es un ensemble). El bootstrap jerárquico
 remuestrea también las semillas, queda como posible comprobación de robustez si la
 diferencia sale cerca del límite.
 
+**2026-12-03 · Bootstrap con 10.000 remuestreos y semilla 0** (`src/analyze.py`).
+Cada remuestreo sortea con reemplazo tantas filas del test como tiene (fraudes y
+legítimos juntos, sin estratificar), las mismas para los dos modelos. El IC 95 % son
+los percentiles 2,5 y 97,5 de las diferencias. El número de remuestreos solo fija
+la precisión con que se estiman los extremos del intervalo, no su anchura. Con
+10.000, el error de Monte Carlo de cada extremo es de ~0,027 desviaciones típicas
+de la diferencia, muy por debajo de un fraude en test. Tarda ~1 min (5 s por 1.000,
+medido en el portátil). Se descartó 1.000 (el mínimo habitual; si el límite inferior
+queda cerca de 0, su error podría cambiar la conclusión) y 100.000 (~9 min sin
+ganancia que importe).
+
 **2026-12-02 · Se confirma N = 100: no se añaden intentos.** Las curvas
 (`figures/search_curves.png`) se aplanan. Entre el intento 50 y el 100, la media de
 las 3 semillas sube 0,0005-0,0026 según el modelo (de 1 a 4 fraudes de unos 1.400
