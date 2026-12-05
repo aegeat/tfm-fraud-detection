@@ -16,5 +16,14 @@
   ],
   "hypothesis_confirmed": true,
   "n_resamples": 10000,
-  "bootstrap_seed": 0
+  "bootstrap_seed": 0,
+  "sensitivity_own_threshold": {
+    "dl_test_recall_mean": 0.5571230020847812,
+    "gbdt_test_recall_mean": 0.5552466990965949,
+    "difference": 0.001876302988186307,
+    "ci95": [
+      -0.0061994602158609025,
+      0.00911640093367341
+    ]
+  }
 }

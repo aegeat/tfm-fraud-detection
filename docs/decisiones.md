@@ -296,6 +296,18 @@ medido en el portátil). Se descartó 1.000 (el mínimo habitual; si el límite 
 queda cerca de 0, su error podría cambiar la conclusión) y 100.000 (~9 min sin
 ganancia que importe).
 
+**2026-12-05 · Análisis de sensibilidad: el contraste con el umbral fijado sobre el
+propio test** (`src/analyze.py`, clave `sensitivity_own_threshold` de
+`contrast.json`). Decidido DESPUÉS de ver el test, y así se declara en la memoria;
+no cambia el veredicto de la hipótesis, que sigue siendo el del umbral de
+validación. Motivo: con el umbral de validación, TabM llega a un FPR real del
+6,27 % en test y LightGBM al 5,97 %; parte de la ventaja en recall podría venir de
+aceptar más falsos positivos y no de ordenar mejor. Fijando el umbral en el test
+ambos tienen exactamente un 5 % de FPR. El umbral se recalcula en cada remuestreo
+(depende de la muestra), con los mismos remuestreos y la misma semilla que el
+contraste principal. Se descartó dar solo los valores puntuales: dejaba sin
+respuesta la objeción más obvia al resultado.
+
 **2026-12-02 · Se confirma N = 100: no se añaden intentos.** Las curvas
 (`figures/search_curves.png`) se aplanan. Entre el intento 50 y el 100, la media de
 las 3 semillas sube 0,0005-0,0026 según el modelo (de 1 a 4 fraudes de unos 1.400

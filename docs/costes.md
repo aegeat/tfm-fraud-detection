@@ -223,6 +223,12 @@ FT-Transformer, primer intento (4 bloques de 312): una época tardó unos 3,5 mi
 Repetido en sesión interactiva, llevaba más de una hora sin terminar cuando
 Kaggle cerró la sesión por inactividad.
 
+## Análisis final (`src.analyze`, 2026-12-05)
+
+En el portátil (Intel Core i7-10510U, 16 GB): 7,3 min en total con 10.000
+remuestreos. Unos 6 min son del análisis de sensibilidad, que recalcula el umbral
+de 10 entrenamientos en cada remuestreo; el contraste principal tarda ~1 min.
+
 ## Pendiente
 
 - FT-Transformer no se llegó a medir en CPU: una época no terminó en más de una hora

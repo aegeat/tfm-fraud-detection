@@ -5,7 +5,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.analyze import analyze, bootstrap_difference
+from src.analyze import analyze, bootstrap_difference, recall_own_threshold_weighted
+from src.metrics import recall_at_threshold, threshold_at_fpr
 
 SEEDS = (100, 101, 102, 103, 104)
 
@@ -46,6 +47,24 @@ def test_bootstrap_difference_is_paired():
     assert np.allclose(all_vs_none, 1)
 
 
+@pytest.mark.parametrize("seed", range(5))
+def test_recall_own_threshold_weighted_matches_metrics(seed):
+    """Con pesos, da lo mismo que las funciones de src/metrics.py sobre la muestra
+    expandida (cada fila repetida tantas veces como su peso), también con empates."""
+    rng = np.random.default_rng(seed)
+    y = (rng.random(3000) < 0.1).astype(int)
+    scores = np.round(rng.normal(size=3000) + y, 1)  # redondeo: muchos empates
+    for weights in (np.ones(3000, dtype=int), rng.integers(0, 3, 3000)):
+        legit, pos = np.flatnonzero(y == 0), np.flatnonzero(y == 1)
+        legit = legit[np.argsort(-scores[legit], kind="stable")]
+        pos = pos[np.argsort(scores[pos], kind="stable")]
+        got = recall_own_threshold_weighted(scores[legit], weights[legit], scores[pos], weights[pos])
+
+        y_exp, s_exp = np.repeat(y, weights), np.repeat(scores, weights)
+        expected = recall_at_threshold(y_exp, s_exp, threshold_at_fpr(y_exp, s_exp))
+        assert got == pytest.approx(expected)
+
+
 def test_analyze_selects_by_validation_and_runs_contrast(final_dir):
     y_val, y_test = make_labels(2000, 0), make_labels(2000, 1)
     old_test = np.random.default_rng(2).random(2000) < 0.3
@@ -63,6 +82,11 @@ def test_analyze_selects_by_validation_and_runs_contrast(final_dir):
     low, high = result["ci95"]
     assert low <= result["difference"] <= high
     assert result["hypothesis_confirmed"] == (low > 0)
+
+    # Sensibilidad: la diferencia observada es la de los recalls con umbral del propio test
+    sens = result["sensitivity_own_threshold"]
+    assert sens["difference"] == pytest.approx(sens["dl_test_recall_mean"] - sens["gbdt_test_recall_mean"])
+    assert sens["ci95"][0] <= sens["difference"] <= sens["ci95"][1]
 
     runs = pd.read_csv(final_dir / "runs_metrics.csv")
     assert len(runs) == 60
