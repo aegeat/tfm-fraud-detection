@@ -194,6 +194,28 @@ Gasto en RunPod: 26,32 $ hasta 2026-11-30 11:16 UTC, incluidas las pruebas y la
 piloto previas a la búsqueda (unas 19 h de Pod a ~1,40 $/h: 1,39 $/h de GPU más
 los discos).
 
+### Evaluación final (3 configuraciones × 5 semillas, 2026-12-02 y 2026-12-03)
+
+Medias de las 5 semillas por configuración (`cfg` = semilla de la búsqueda de la que
+sale). Tiempo de entrenamiento (`train_seconds`) y energía de CodeCarbon (Wh). CPU
+en el portátil (CPU medida con `windows_emi`); redes en la RTX 5090 de RunPod (GPU
+medida con NVML; CPU estimada con `cpu_load`, ver `docs/fuentes.md`).
+
+| Modelo | cfg0: s / Wh | cfg1: s / Wh | cfg2: s / Wh |
+|---|---|---|---|
+| Regresión logística | 9 / 0,04 | 10 / 0,05 | 6 / 0,03 |
+| Random Forest | 38 / 0,2 | 37 / 0,2 | 33 / 0,2 |
+| XGBoost | 115 / 0,6 | 207 / 1,1 | 186 / 1,0 |
+| LightGBM | 166 / 0,9 | 77 / 0,4 | 104 / 0,6 |
+| MLP | 22 / 1,7 | 38 / 2,9 | 47 / 3,5 |
+| TabM | 70 / 10,8 | 74 / 11,0 | 106 / 15,9 |
+| FT-Transformer | 357 / 62,6 | 1.319 / 262,5 | 206 / 24,2 |
+
+Duración total: CPU unas 1,7 h en local (2026-12-02, 18:40-20:20); GPU desde el
+2026-12-03 a las 09:37 UTC hasta antes de las 12:53 UTC, hora en que ya estaba
+terminada (como mucho 3,3 h; estimadas 3,7 h). Las cifras definitivas
+por modelo salen de `results/final/runs_metrics.csv` (`src/analyze.py`).
+
 ### Kaggle: intentos de FT-Transformer que no llegaron a terminar
 
 FT-Transformer, primer intento (4 bloques de 312): una época tardó unos 3,5 min

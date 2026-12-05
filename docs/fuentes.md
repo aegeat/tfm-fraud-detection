@@ -495,3 +495,13 @@ Búsquedas web del 2026-12-02 (fragmentos; falta leer el código del paquete):
     (`nvmlDeviceGetTotalEnergyConsumption`, en `core/gpu_nvidia.py`).
   - En el Pod, la CPU dependerá de que el contenedor deje leer RAPL; si no, se
     estima. Pendiente de comprobar en la ejecución.
+- COMPROBADO en la evaluación final (2026-12-03): en el Pod, las 45 ejecuciones
+  registran `codecarbon_cpu_mode = "cpu_load"`, es decir, el contenedor no deja leer
+  RAPL y la CPU se ESTIMA. Según el código instalado (`external/hardware.py`,
+  `_get_power_from_cpu_load`, con `tracking_mode = "machine"`, el valor por defecto
+  de `emissions_tracker.py`): potencia = TDP del modelo de CPU × (0,1 + 0,9 ×
+  carga³), con la carga de toda la máquina que ve `psutil`. En un servidor
+  compartido (AMD EPYC 9554, con unas 31 CPU asignadas al Pod) esa carga puede
+  incluir procesos de otros usuarios, así que la cifra de CPU del Pod es solo
+  orientativa. La GPU sí se mide (NVML, dispositivo dedicado). En el portátil, las
+  60 ejecuciones registran `windows_emi` (CPU medida).

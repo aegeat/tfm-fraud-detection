@@ -1,0 +1,36 @@
+{
+  "model": "tabm",
+  "search_seed": 0,
+  "search_trial": 97,
+  "seed": 102,
+  "params": {
+    "lr": 0.0007839301543180631,
+    "weight_decay": 0.0007477216634222558,
+    "n_blocks": 3,
+    "d_block": 112,
+    "dropout": 0.017857290871939498,
+    "d_embedding": 28,
+    "n_bins": 126,
+    "pos_weight": 17.399347698512273
+  },
+  "model_file": "tabm_cfg0_seed102.pt",
+  "train_seconds": 68.461033038795,
+  "predict_test_seconds": 0.09459139499813318,
+  "energy_kwh": {
+    "total": 0.01066850066400024,
+    "cpu": 0.001376689199372254,
+    "gpu": 0.007961896647287858,
+    "ram": 0.001329914817340129
+  },
+  "codecarbon_cpu_mode": "cpu_load",
+  "best_epoch": 5,
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.8.0+cu129",
+    "cuda": "12.9",
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "cpu": "AMD EPYC 9554 64-Core Processor",
+    "cpu_count": 256
+  }
+}

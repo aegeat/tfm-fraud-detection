@@ -1,0 +1,31 @@
+{
+  "model": "rf",
+  "search_seed": 1,
+  "search_trial": 48,
+  "seed": 103,
+  "params": {
+    "min_samples_leaf": 76,
+    "max_features": 0.14812313809626346,
+    "pos_weight": 20.569378925171257
+  },
+  "model_file": "rf_cfg1_seed103.joblib",
+  "train_seconds": 35.69684139988385,
+  "predict_test_seconds": 0.4234530001413077,
+  "energy_kwh": {
+    "total": 0.00019899243166702645,
+    "cpu": 9.9851747222e-05,
+    "gpu": 0.0,
+    "ram": 9.914068444502643e-05
+  },
+  "codecarbon_cpu_mode": "windows_emi",
+  "best_epoch": null,
+  "environment": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cpu",
+    "cuda": null,
+    "gpu": null,
+    "platform": "Windows-11-10.0.26200-SP0",
+    "cpu": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",
+    "cpu_count": 8
+  }
+}

@@ -277,6 +277,14 @@ forma desigual a las familias (TabM ya es un ensemble). El bootstrap jerárquico
 remuestrea también las semillas, queda como posible comprobación de robustez si la
 diferencia sale cerca del límite.
 
+**2026-12-03 · Se descarta la ampliación a las variantes de BAF (OS5).** Decisión
+del autor, por falta de tiempo; es el punto de decisión previsto en la planificación
+para el 6 de diciembre. Se valoraron: (B) reentrenar las configuraciones de Base en
+las variantes IV y V (de 20 min a 5 h de GPU) y (D) aplicar los modelos de Base al
+test de cada variante (sin coste, pero responde a otra pregunta). Queda como trabajo
+futuro. El tratamiento de categorías no vistas en train sigue en el código, aunque
+en Base no hace falta.
+
 **2026-12-03 · Bootstrap con 10.000 remuestreos y semilla 0** (`src/analyze.py`).
 Cada remuestreo sortea con reemplazo tantas filas del test como tiene (fraudes y
 legítimos juntos, sin estratificar), las mismas para los dos modelos. El IC 95 % son

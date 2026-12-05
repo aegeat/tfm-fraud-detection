@@ -1,0 +1,35 @@
+{
+  "model": "ft_transformer",
+  "search_seed": 0,
+  "search_trial": 67,
+  "seed": 100,
+  "params": {
+    "lr": 3.8386839751871035e-05,
+    "weight_decay": 1.5423642836483776e-05,
+    "n_blocks": 3,
+    "d_block": 192,
+    "attention_dropout": 0.3241997301918514,
+    "ffn_dropout": 0.2643994845378258,
+    "pos_weight": 2.1978710965698935
+  },
+  "model_file": "ft_transformer_cfg0_seed100.pt",
+  "train_seconds": 330.15681003802456,
+  "predict_test_seconds": 0.6730623219627887,
+  "energy_kwh": {
+    "total": 0.05774063113966211,
+    "cpu": 0.006664381131592817,
+    "gpu": 0.044662766563519085,
+    "ram": 0.006413483444550203
+  },
+  "codecarbon_cpu_mode": "cpu_load",
+  "best_epoch": 22,
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.8.0+cu129",
+    "cuda": "12.9",
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "cpu": "AMD EPYC 9554 64-Core Processor",
+    "cpu_count": 256
+  }
+}

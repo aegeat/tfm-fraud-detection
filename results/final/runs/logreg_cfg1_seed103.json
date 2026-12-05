@@ -1,0 +1,30 @@
+{
+  "model": "logreg",
+  "search_seed": 1,
+  "search_trial": 54,
+  "seed": 103,
+  "params": {
+    "C": 0.006568391943928608,
+    "pos_weight": 13.56615593143114
+  },
+  "model_file": "logreg_cfg1_seed103.joblib",
+  "train_seconds": 10.973230600124225,
+  "predict_test_seconds": 0.1210670000873506,
+  "energy_kwh": {
+    "total": 5.470118055478399e-05,
+    "cpu": 2.4219677222e-05,
+    "gpu": 0.0,
+    "ram": 3.0481503332783986e-05
+  },
+  "codecarbon_cpu_mode": "windows_emi",
+  "best_epoch": null,
+  "environment": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cpu",
+    "cuda": null,
+    "gpu": null,
+    "platform": "Windows-11-10.0.26200-SP0",
+    "cpu": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",
+    "cpu_count": 8
+  }
+}

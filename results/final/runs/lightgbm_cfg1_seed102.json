@@ -1,0 +1,35 @@
+{
+  "model": "lightgbm",
+  "search_seed": 1,
+  "search_trial": 63,
+  "seed": 102,
+  "params": {
+    "colsample_bytree": 0.6763154405277475,
+    "reg_lambda": 4.0708010770235035,
+    "learning_rate": 0.00627260368512847,
+    "num_leaves": 49,
+    "min_child_weight": 10.732283474826884,
+    "subsample": 0.681119418523941,
+    "pos_weight": 2.289581202064103
+  },
+  "model_file": "lightgbm_cfg1_seed102.joblib",
+  "train_seconds": 83.31377760018222,
+  "predict_test_seconds": 11.613721600035205,
+  "energy_kwh": {
+    "total": 0.00046267072444427734,
+    "cpu": 0.00023128119499999996,
+    "gpu": 0.0,
+    "ram": 0.00023138952944427727
+  },
+  "codecarbon_cpu_mode": "windows_emi",
+  "best_epoch": null,
+  "environment": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cpu",
+    "cuda": null,
+    "gpu": null,
+    "platform": "Windows-11-10.0.26200-SP0",
+    "cpu": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",
+    "cpu_count": 8
+  }
+}
