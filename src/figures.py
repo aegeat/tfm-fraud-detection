@@ -90,6 +90,72 @@ def plot_search_curves(curves, path):
     plt.close(fig)
 
 
+# Etapas del flujo experimental: (título, líneas de detalle). Una línea que empieza
+# por el nombre de una partición lleva delante un cuadrado con su color.
+PIPELINE_STAGES = [
+    ("1. Datos", ["BAF Base (NeurIPS 2022)", "1.000.000 solicitudes, 8 meses", "Fraude: 1,1 %",
+                  "29 variables de entrada"]),
+    ("2. Partición temporal", ["Entrenamiento: meses 0–4", "Validación: mes 5", "Test: meses 6–7",
+                               "Transformaciones ajustadas", "solo con entrenamiento"]),
+    ("3. Preprocesado por familia", ["GBDT: categóricas nativas", "Random Forest: códigos enteros",
+                                     "Logística: one-hot y escalado", "Redes: cuantiles, embeddings",
+                                     "e indicadores de ausencia"]),
+    ("4. Búsqueda", ["Optuna con TPE", "7 modelos × 3 semillas", "× 100 intentos = 2.100",
+                                   "Criterio: recall al 5 % de FPR", "en validación"]),
+    ("5. Evaluación final", ["3 configuraciones por modelo", "× 5 semillas = 105 ejecuciones",
+                             "Umbral: 5 % de FPR", "en validación", "Energía con CodeCarbon"]),
+    ("6. Contraste en test", ["Mejor GBDT frente a mejor DL", "(elegidos por validación)",
+                              "Bootstrap pareado:", "10.000 remuestreos, IC 95 %", "Test usado una sola vez"]),
+]
+
+
+def plot_pipeline(path):
+    """Diagrama del flujo experimental: seis etapas en dos filas de tres, leídas
+    de izquierda a derecha; el conector baja del final de la primera fila al
+    principio de la segunda."""
+    from matplotlib.patches import FancyBboxPatch, Rectangle
+
+    box_w, box_h, gap_x, gap_y = 3.0, 2.2, 0.5, 0.8
+    fig, ax = plt.subplots(figsize=(7, 4.3))
+    ax.set_xlim(-0.05, 3 * box_w + 2 * gap_x + 0.05)  # pequeño margen para que no se corten los bordes
+    ax.set_ylim(-0.05, 2 * box_h + gap_y + 0.05)
+    ax.axis("off")
+    arrow = dict(arrowstyle="-|>", color="#8c8c8c", linewidth=1.2, mutation_scale=12)
+
+    for i, (title, lines) in enumerate(PIPELINE_STAGES):
+        row, col = divmod(i, 3)
+        x0 = col * (box_w + gap_x)
+        y0 = (1 - row) * (box_h + gap_y)
+        # Solo la última etapa toca el test: se marca con el color del test
+        edge = SPLIT_COLORS["Test"] if i == len(PIPELINE_STAGES) - 1 else "#c2c2c2"
+        ax.add_patch(FancyBboxPatch((x0, y0), box_w, box_h, boxstyle="round,pad=0,rounding_size=0.12",
+                                    facecolor="#f6f6f6", edgecolor=edge, linewidth=1.2))
+        ax.text(x0 + 0.15, y0 + box_h - 0.18, title, fontsize=8.5, fontweight="bold", color="#222222", va="top")
+        for j, line in enumerate(lines):
+            y = y0 + box_h - 0.65 - j * 0.32
+            x = x0 + 0.15
+            split = next((s for s in SPLIT_COLORS if line.startswith(s)), None)
+            if split:  # cuadrado con el color de la partición (el mismo que en la Figura 2)
+                ax.add_patch(Rectangle((x, y - 0.1), 0.2, 0.2, color=SPLIT_COLORS[split]))
+                x += 0.3
+            ax.text(x, y, line, fontsize=7.5, color="#444444", va="center")
+
+        # Flecha hacia la etapa siguiente dentro de la misma fila
+        if col < 2 and i < len(PIPELINE_STAGES) - 1:
+            yc = y0 + box_h / 2
+            ax.annotate("", xy=(x0 + box_w + gap_x - 0.06, yc), xytext=(x0 + box_w + 0.06, yc), arrowprops=arrow)
+
+    # Conector de la etapa 3 (arriba a la derecha) a la 4 (abajo a la izquierda)
+    x_from, x_to = 2 * (box_w + gap_x) + box_w / 2, box_w / 2
+    y_mid = box_h + gap_y / 2
+    ax.plot([x_from, x_from, x_to], [box_h + gap_y - 0.06, y_mid, y_mid], color="#8c8c8c", linewidth=1.2)
+    ax.annotate("", xy=(x_to, box_h + 0.06), xytext=(x_to, y_mid), arrowprops=arrow)
+
+    fig.tight_layout(pad=0.3)
+    fig.savefig(path, dpi=300)
+    plt.close(fig)
+
+
 def plot_fraud_rate_by_month(df, path):
     """Tasa de fraude por mes, con el color de la partición a la que pertenece."""
     rate = df.groupby("month")[TARGET].mean() * 100
@@ -121,6 +187,7 @@ if __name__ == "__main__":
     config = load_config(parser.parse_args().config)
 
     figures_dir = resolve_path("figures")
+    plot_pipeline(figures_dir / "pipeline.png")
     df = load_data(config)
     plot_fraud_rate_by_month(df, figures_dir / "fraud_rate_by_month.png")
 
