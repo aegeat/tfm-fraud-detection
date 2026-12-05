@@ -1,0 +1,20 @@
+{
+  "dl": {
+    "model": "tabm",
+    "search_seed": 1,
+    "test_recall_mean": 0.5980542043085476
+  },
+  "gbdt": {
+    "model": "lightgbm",
+    "search_seed": 2,
+    "test_recall_mean": 0.5887421820708826
+  },
+  "difference": 0.00931202223766503,
+  "ci95": [
+    0.0023075685743311884,
+    0.016344860742705566
+  ],
+  "hypothesis_confirmed": true,
+  "n_resamples": 10000,
+  "bootstrap_seed": 0
+}
