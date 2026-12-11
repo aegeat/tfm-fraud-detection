@@ -263,6 +263,17 @@ bootstrap y de las métricas. Modelos y predicciones quedan fuera de git (~1,5 G
 estimados, casi todo de Random Forest); en el repositorio solo van los resúmenes de
 métricas (CSV/JSON). Se eligió frente a guardar solo la configuración elegida porque
 el código es más sencillo y cualquier análisis posterior se hace sin reentrenar.
+(Predicciones fuera de git: SUSTITUIDO, ver la entrada siguiente.)
+
+**2026-12-11 · Las predicciones de la evaluación final se suben al repositorio**
+(`results/final/predictions/`, 105 `.npz`, 173 MB). A raíz de la revisión del
+profesor: sin ellas nadie puede rehacer las métricas ni el bootstrap sin reentrenar
+los 105 modelos. Decisión del autor: con git, en el propio repositorio. Se
+descartaron una *release* de GitHub (repositorio más ligero, pero un paso más para
+el lector) y Zenodo (DOI citable, más preparación y no se puede retirar). Se guardan
+con la precisión original: reducirla podría cambiar empates en los umbrales. No
+contienen datos de BAF, solo puntuaciones; para recalcular hace falta además el
+dataset (etiquetas). Los modelos siguen fuera de git (638 MB, casi todo Random Forest).
 
 **2026-12-02 · Semillas de los entrenamientos finales: 100-104**, ninguna usada en la
 búsqueda. En la búsqueda, la semilla del estudio era también la de entrenamiento, así

@@ -7,7 +7,6 @@ CLAUDE.md
 *.egg-info/
 results/logs/
 results/optuna/old_format/
-results/final/predictions/
 results/final/models/
 TFM_Andres_Egea_Tripiana_V00.04.docx
 memoria/
