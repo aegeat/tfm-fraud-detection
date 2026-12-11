@@ -3,10 +3,12 @@
     python -m src.analyze --config configs/local.yaml
 
 Lee lo que guarda `src/evaluate.py` en `results_dir/final/` (un JSON y un .npz por
-entrenamiento) y escribe ahí mismo tres resúmenes, que sí van al repositorio:
+entrenamiento) y escribe ahí mismo cuatro resúmenes, que sí van al repositorio:
 - `runs_metrics.csv`: una fila por entrenamiento (modelo, configuración, semilla);
 - `configs_summary.csv`: media y desviación típica de las 5 semillas por
   configuración, y cuál se elige por validación;
+- `operations.csv`: análisis operativo de la configuración elegida de cada modelo
+  (alertas por cada 10.000 solicitudes y coste esperado);
 - `contrast.json`: el contraste de la hipótesis (mejor DL frente a mejor GBDT) y
   dos análisis posteriores: sensibilidad (umbral fijado sobre el propio test) y
   robustez (IC que incluye también el umbral y las semillas de entrenamiento).
@@ -35,10 +37,15 @@ N_SEEDS = 5  # semillas de entrenamiento por configuración (src/evaluate.py)
 N_BOOTSTRAP = 10_000  # remuestreos del bootstrap (ver docs/decisiones.md, 2026-12-03)
 BOOTSTRAP_SEED = 0
 AGE_CUTOFF = 50  # grupos de edad: >= 50 y < 50 (ver docs/datos.md)
+# Análisis operativo (ver docs/decisiones.md, 2026-12-11): cifras por cada 10.000
+# solicitudes y cocientes entre el coste de un fraude no detectado y el de una falsa alarma
+PER_APPLICATIONS = 10_000
+COST_RATIOS = (10, 25, 50, 100)
 
 # Columnas de métricas que se resumen por configuración
 METRICS = [
-    "val_recall", "test_recall", "test_recall_own_threshold", "test_fpr",
+    "val_recall", "val_fpr", "val_alert_rate", "test_alert_rate",
+    "test_recall", "test_recall_own_threshold", "test_fpr",
     "test_auc_pr", "test_brier", "test_fpr_ratio_age",
     "train_seconds", "predict_test_seconds",
     "energy_kwh_total", "energy_kwh_cpu", "energy_kwh_gpu", "energy_kwh_ram",
@@ -76,6 +83,10 @@ def run_metrics(scores_val, scores_test, y_val, y_test, old_test):
     return {
         "threshold": threshold,
         "val_recall": recall_at_threshold(y_val, scores_val, threshold),
+        "val_fpr": fpr_at_threshold(y_val, scores_val, threshold),
+        # fracción de solicitudes que generan alerta (fraudes y legítimos)
+        "val_alert_rate": np.mean(scores_val >= threshold),
+        "test_alert_rate": np.mean(scores_test >= threshold),
         "test_recall": recall_at_threshold(y_test, scores_test, threshold),
         "test_fpr": fpr_at_threshold(y_test, scores_test, threshold),
         # referencia para comparar con el paper de BAF: umbral fijado en el propio test
@@ -99,6 +110,36 @@ def summarize_configs(runs):
     best = summary.groupby("model")["val_recall_mean"].idxmax()
     summary["selected"] = summary.index.isin(best)
     return summary
+
+
+def operational_summary(summary, y_test, cost_ratios=COST_RATIOS, per=PER_APPLICATIONS):
+    """Análisis operativo de la configuración elegida de cada modelo (decidido tras
+    ver los resultados, a raíz de la revisión del profesor; ver docs/decisiones.md
+    2026-12-11). Todo por cada `per` solicitudes y con el umbral de validación:
+    - alertas previstas (tasa de validación) y alertas reales en test;
+    - aumento de los falsos positivos sobre lo previsto (FPR test / FPR validación - 1);
+    - fraudes detectados y no detectados en test;
+    - coste esperado con distintos cocientes r = coste de un fraude no detectado /
+      coste de revisar una falsa alarma, en unidades de una falsa alarma:
+      coste = falsos positivos + r × fraudes no detectados.
+    Las medias de las 5 semillas son exactas, porque todo es lineal en las tasas.
+    """
+    prevalence = np.mean(y_test)
+    s = summary[summary["selected"]].set_index("model")
+    fp = s["test_fpr_mean"] * (1 - prevalence) * per
+    missed = (1 - s["test_recall_mean"]) * prevalence * per
+    table = pd.DataFrame({
+        "search_seed": s["search_seed"],
+        "alerts_planned": s["val_alert_rate_mean"] * per,
+        "alerts_test": s["test_alert_rate_mean"] * per,
+        "false_positives_test": fp,
+        "false_positive_increase": s["test_fpr_mean"] / s["val_fpr_mean"] - 1,
+        "frauds_detected_test": s["test_recall_mean"] * prevalence * per,
+        "frauds_missed_test": missed,
+    })
+    for r in cost_ratios:
+        table[f"cost_r{r}"] = fp + r * missed
+    return table.sort_values("cost_r" + str(cost_ratios[0])).reset_index()
 
 
 def select_contenders(summary):
@@ -324,6 +365,7 @@ def analyze(final_dir, y_val, y_test, old_test):
 
     summary = summarize_configs(runs)
     summary.to_csv(Path(final_dir, "configs_summary.csv"), index=False)
+    operational_summary(summary, y_test).to_csv(Path(final_dir, "operations.csv"), index=False)
 
     contenders_done = all(
         (runs["model"] == m).sum() == 3 * N_SEEDS for models in FAMILIES.values() for m in models

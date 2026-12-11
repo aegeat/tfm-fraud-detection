@@ -339,6 +339,19 @@ se presenta como análisis de robustez y no cambia el veredicto preregistrado. S
 descartaron declararlo solo como limitación (dejaba abierta la duda) y remuestrear
 solo validación (dejaba fuera las semillas, que el profesor cita expresamente).
 
+**2026-12-11 · Análisis operativo: presupuesto de revisiones y coste esperado**
+(`src/analyze.py`, `results/final/operations.csv`). Propuesta del profesor, aceptada
+por el autor. Para la configuración elegida de cada modelo y con el umbral de
+validación: alertas por cada 10.000 solicitudes (previstas con la tasa de validación
+y reales en test), aumento de los falsos positivos sobre lo previsto (FPR test / FPR
+validación - 1), fraudes detectados y no detectados, y coste esperado por cada 10.000
+solicitudes con r = coste de un fraude no detectado / coste de una falsa alarma en
+{10, 25, 50, 100} (rango orientativo elegido por Claude, sin fuente; el cociente real
+depende de cada entidad). Es descriptivo, decidido después de ver el test, y no toca
+el veredicto. Se descartó la importancia de variables (SHAP en LightGBM, permutación
+en TabM), también propuesta por el profesor: queda como trabajo futuro, coherente con
+el descarte de T9.2.
+
 **2026-12-02 · Se confirma N = 100: no se añaden intentos.** Las curvas
 (`figures/search_curves.png`) se aplanan. Entre el intento 50 y el 100, la media de
 las 3 semillas sube 0,0005-0,0026 según el modelo (de 1 a 4 fraudes de unos 1.400

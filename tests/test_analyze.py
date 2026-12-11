@@ -122,6 +122,14 @@ def test_analyze_selects_by_validation_and_runs_contrast(final_dir):
     assert summary["selected"].sum() == 4  # una configuración por modelo
     assert json.loads((final_dir / "contrast.json").read_text(encoding="utf-8")) == result
 
+    # Análisis operativo: una fila por modelo; alertas = falsos positivos + fraudes detectados
+    ops = pd.read_csv(final_dir / "operations.csv")
+    assert len(ops) == 4
+    assert np.allclose(ops["alerts_test"], ops["false_positives_test"] + ops["frauds_detected_test"])
+    assert np.allclose(ops["cost_r10"], ops["false_positives_test"] + 10 * ops["frauds_missed_test"])
+    prevalence_per_10k = y_test.mean() * 10_000
+    assert np.allclose(ops["frauds_detected_test"] + ops["frauds_missed_test"], prevalence_per_10k)
+
 
 def test_analyze_without_all_contenders_has_no_contrast(final_dir):
     y_val, y_test = make_labels(500, 0), make_labels(500, 1)
