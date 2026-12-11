@@ -1,4 +1,4 @@
-# GBDT frente a deep learning tabular en la detección de fraude (BAF)
+# Evaluación comparativa de gradient boosting y deep learning para datos tabulares en la detección de fraude en la apertura de cuentas bancarias
 
 Código del Trabajo Fin de Máster de Andres Egea (UOC, 2026). Compara, con el mismo
 presupuesto de optimización, gradient boosting (XGBoost, LightGBM) y deep learning
