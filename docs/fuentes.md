@@ -518,3 +518,19 @@ positivos), 20 árboles, y comparación del valor que registra cada librería en
   causa probable es que XGBoost calcula el área con otra fórmula (no verificado en
   su código fuente).
 Las redes usan `average_precision_score` directamente (`src/models/nn_training.py`).
+
+## Licencia y condiciones de uso de BAF (consultado el 2026-12-11)
+
+- Artículo (versión HTML, <https://ar5iv.labs.arxiv.org/html/2211.13358>): no indica
+  ninguna licencia para el dataset; en la lista de comprobación de NeurIPS, a la
+  pregunta "Did you mention the license of the assets?" responden "[N/A]".
+  Sección 5 ("Limitations and Intended Uses"), literal: "this dataset should only
+  be used for the purpose of evaluating ML methods and Fair ML interventions" y
+  "Models trained on this data should not be directly employed in real-world fraud
+  detection scenarios".
+- Repositorio <https://github.com/feedzai/bank-account-fraud>: el README no indica
+  licencia del dataset; el archivo LICENSE es Apache 2.0 y cubre el código, con la
+  nota "For commercial uses of the code please contact oss-licenses@feedzai.com".
+- Página de Kaggle del dataset: campo "License" = CC BY-NC-SA 4.0 (comprobado por el
+  autor en el navegador el 2026-12-11; no se pudo leer de forma automática). El
+  datasheet (PDF) no se pudo leer.
