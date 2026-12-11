@@ -25,5 +25,17 @@
       -0.0061994602158609025,
       0.00911640093367341
     ]
+  },
+  "robustness": {
+    "difference": 0.00931202223766503,
+    "ci95": [
+      0.001390278000809117,
+      0.018047704975836534
+    ],
+    "sources": [
+      "test_rows",
+      "validation_rows_threshold",
+      "training_seeds"
+    ]
   }
 }

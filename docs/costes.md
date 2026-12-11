@@ -228,6 +228,8 @@ Kaggle cerró la sesión por inactividad.
 En el portátil (Intel Core i7-10510U, 16 GB): 7,3 min en total con 10.000
 remuestreos. Unos 6 min son del análisis de sensibilidad, que recalcula el umbral
 de 10 entrenamientos en cada remuestreo; el contraste principal tarda ~1 min.
+Con el análisis de robustez añadido (2026-12-11, mismo portátil): 9,9 min en total,
+así que la robustez tarda ~3 min.
 
 ## Pendiente
 

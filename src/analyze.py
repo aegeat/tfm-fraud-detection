@@ -8,7 +8,8 @@ entrenamiento) y escribe ahí mismo tres resúmenes, que sí van al repositorio:
 - `configs_summary.csv`: media y desviación típica de las 5 semillas por
   configuración, y cuál se elige por validación;
 - `contrast.json`: el contraste de la hipótesis (mejor DL frente a mejor GBDT) y
-  un análisis de sensibilidad con el umbral fijado sobre el propio test.
+  dos análisis posteriores: sensibilidad (umbral fijado sobre el propio test) y
+  robustez (IC que incluye también el umbral y las semillas de entrenamiento).
 
 El test solo se usa aquí, y la elección se hace antes, solo con validación
 (ver docs/decisiones.md, 2026-12-02).
@@ -152,10 +153,28 @@ def recall_own_threshold_weighted(legit_desc, legit_w, pos_asc, pos_w, target_fp
     `legit_desc`: puntuaciones de los legítimos, de mayor a menor; `pos_asc`: las
     de los fraudes, de menor a mayor; `legit_w` y `pos_w`, sus pesos en ese orden.
     """
-    cum = np.cumsum(legit_w)
-    level = legit_desc[np.searchsorted(cum, target_fpr * cum[-1], side="left")]
+    level = fpr_level_weighted(legit_desc, legit_w, target_fpr)
     first_detected = np.searchsorted(pos_asc, level, side="right")
     return pos_w[first_detected:].sum() / pos_w.sum()
+
+
+def fpr_level_weighted(legit_desc, legit_w, target_fpr=TARGET_FPR):
+    """Primera puntuación legítima (de mayor a menor) con la que el FPR, contando
+    cada legítimo tantas veces como su peso, llegaría a `target_fpr`. El umbral de
+    `threshold_at_fpr` queda justo por encima de ella."""
+    cum = np.cumsum(legit_w)
+    return legit_desc[np.searchsorted(cum, target_fpr * cum[-1], side="left")]
+
+
+def threshold_at_fpr_weighted(legit_desc, legit_w, all_asc, all_w, target_fpr=TARGET_FPR):
+    """Mismo umbral que `threshold_at_fpr` sobre la muestra expandida (cada fila
+    repetida tantas veces como su peso): la menor puntuación de la muestra, de
+    cualquier clase, estrictamente mayor que el nivel del 5 % de FPR.
+    `all_asc`: todas las puntuaciones de menor a mayor; `all_w`: sus pesos."""
+    level = fpr_level_weighted(legit_desc, legit_w, target_fpr)
+    start = np.searchsorted(all_asc, level, side="right")
+    present = np.flatnonzero(all_w[start:])  # solo cuentan las filas que salen en la muestra
+    return all_asc[start + present[0]] if len(present) else np.inf
 
 
 def bootstrap_difference_own_threshold(scores_a, scores_b, y, n_resamples, seed):
@@ -206,6 +225,69 @@ def sensitivity_own_threshold(runs, scores, contenders, y_test, n_resamples=N_BO
     }
 
 
+def bootstrap_difference_robust(scores_a, scores_b, y_val, y_test, n_resamples, seed):
+    """Bootstrap pareado de la diferencia de recall medio (A - B) que, además de las
+    filas del test, remuestrea en cada iteración:
+    - las filas de validación (las mismas para los dos modelos), y con ellas se
+      recalcula el umbral de validación de cada entrenamiento;
+    - las semillas de entrenamiento de cada modelo (5 de 5, con reemplazo, por
+      separado en A y en B: las semillas de un modelo no se corresponden con las del otro).
+    `scores_a` y `scores_b`: listas de pares (puntuaciones de validación, de test), una
+    por semilla. Las filas del test se sortean con la misma semilla que el contraste
+    principal (mismos remuestreos del test); validación y semillas, con otra.
+    """
+    val_legit = np.flatnonzero(y_val == 0)
+    test_pos = np.flatnonzero(y_test == 1)
+    prepared = []
+    for val, test in (*scores_a, *scores_b):
+        legit_order = val_legit[np.argsort(-val[val_legit], kind="stable")]
+        all_order = np.argsort(val, kind="stable")
+        pos_order = test_pos[np.argsort(test[test_pos], kind="stable")]
+        prepared.append((val[legit_order], legit_order, val[all_order], all_order, test[pos_order], pos_order))
+
+    def recalls(val_counts, test_counts):
+        """Recall en test de cada entrenamiento con el umbral de la validación remuestreada."""
+        out = np.empty(len(prepared))
+        for r, (legit_desc, legit_idx, all_asc, all_idx, pos_asc, pos_idx) in enumerate(prepared):
+            threshold = threshold_at_fpr_weighted(legit_desc, val_counts[legit_idx], all_asc, val_counts[all_idx])
+            pos_w = test_counts[pos_idx]
+            out[r] = pos_w[np.searchsorted(pos_asc, threshold, side="left"):].sum() / pos_w.sum()
+        return out
+
+    n_a, n_b = len(scores_a), len(scores_b)
+    n_val, n_test = len(y_val), len(y_test)
+    rng_test = np.random.default_rng(seed)
+    rng_other = np.random.default_rng(seed + 1)
+    diffs = np.empty(n_resamples)
+    for i in range(n_resamples):
+        test_counts = np.bincount(rng_test.integers(0, n_test, n_test), minlength=n_test)
+        val_counts = np.bincount(rng_other.integers(0, n_val, n_val), minlength=n_val)
+        rec = recalls(val_counts, test_counts)
+        seeds_a = rng_other.integers(0, n_a, n_a)
+        seeds_b = n_a + rng_other.integers(0, n_b, n_b)
+        diffs[i] = rec[seeds_a].mean() - rec[seeds_b].mean()
+    rec = recalls(np.ones(n_val, dtype=np.int64), np.ones(n_test, dtype=np.int64))
+    observed = rec[:n_a].mean() - rec[n_a:].mean()
+    return observed, diffs
+
+
+def robustness(runs, scores, contenders, y_val, y_test, n_resamples=N_BOOTSTRAP, seed=BOOTSTRAP_SEED):
+    """Análisis de robustez (decidido tras ver los resultados, a raíz de la revisión
+    del profesor; ver docs/decisiones.md 2026-12-11): el contraste principal con un IC
+    que incluye también la incertidumbre del umbral y la de las semillas de
+    entrenamiento. La de la búsqueda (solo 3 configuraciones) queda fuera. No cambia
+    el veredicto de la hipótesis."""
+    rows = contender_runs(runs, contenders)
+    pairs = {family: [scores[r.run] for r in rows[family].itertuples()] for family in rows}
+    observed, diffs = bootstrap_difference_robust(pairs["dl"], pairs["gbdt"], y_val, y_test, n_resamples, seed)
+    low, high = np.percentile(diffs, [2.5, 97.5])
+    return {
+        "difference": float(observed),
+        "ci95": [low, high],
+        "sources": ["test_rows", "validation_rows_threshold", "training_seeds"],
+    }
+
+
 def contrast(runs, scores, contenders, y_test, n_resamples=N_BOOTSTRAP, seed=BOOTSTRAP_SEED):
     """Contraste de la hipótesis: recall medio (5 semillas) del mejor DL menos el
     del mejor GBDT, con IC 95 % por bootstrap pareado (percentiles)."""
@@ -252,6 +334,7 @@ def analyze(final_dir, y_val, y_test, old_test):
     contenders = select_contenders(summary)
     result = contrast(runs, scores, contenders, y_test)
     result["sensitivity_own_threshold"] = sensitivity_own_threshold(runs, scores, contenders, y_test)
+    result["robustness"] = robustness(runs, scores, contenders, y_val, y_test)
     Path(final_dir, "contrast.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     return result
 

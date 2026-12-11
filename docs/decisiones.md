@@ -136,7 +136,12 @@ redes (ocultan el bucle de PyTorch). El preprocesado se hace una vez por modelo
 
 **2026-11-28 · Parada temprana con validación (mes 5) en GBDT y redes.** El número
 de árboles (y de épocas) lo fija la parada temprana, no Optuna: no gasta intentos
-y las dos familias reciben el mismo trato. Limitación: validación se usa para
+y las dos familias reciben el mismo trato. Matiz (2026-12-11, a raíz de la revisión
+del profesor): el criterio es el mismo (AUC-PR de validación), pero cada librería lo
+calcula con su propia función. LightGBM (`average_precision`) y las redes
+(`average_precision_score` de scikit-learn) coinciden exactamente; el `aucpr` de
+XGBoost difiere ligeramente (ver docs/fuentes.md, 2026-12-11). El efecto en el
+momento de parar es mínimo, pero no es literalmente la misma métrica. Limitación: validación se usa para
 parar, elegir hiperparámetros y fijar el umbral, así que sus métricas son algo
 optimistas (igual para todos); el test no se ve afectado.
 
@@ -308,6 +313,21 @@ ambos tienen exactamente un 5 % de FPR. El umbral se recalcula en cada remuestre
 contraste principal. Se descartó dar solo los valores puntuales: dejaba sin
 respuesta la objeción más obvia al resultado.
 
+**2026-12-11 · Análisis de robustez: IC que incluye el umbral y las semillas**
+(`src/analyze.py`, clave `robustness` de `contrast.json`). A raíz de la revisión
+del profesor: el IC principal solo recoge la variabilidad de las filas del test y
+deja fuera la del umbral (estimado con un solo mes de validación), la de las
+semillas de entrenamiento y la de la búsqueda. En cada remuestreo se sortean,
+además de las filas del test (las mismas que en el contraste principal), las de
+validación (compartidas por los dos modelos, recalculando el umbral de cada
+entrenamiento con la misma regla) y las 5 semillas de cada modelo con reemplazo
+(por separado en cada modelo). La búsqueda queda fuera (solo 3 configuraciones) y
+se declara como limitación. Con 5 semillas, el bootstrap infravalora algo su
+variabilidad (factor (n-1)/n = 0,8 en la varianza). Decidido DESPUÉS de ver el test:
+se presenta como análisis de robustez y no cambia el veredicto preregistrado. Se
+descartaron declararlo solo como limitación (dejaba abierta la duda) y remuestrear
+solo validación (dejaba fuera las semillas, que el profesor cita expresamente).
+
 **2026-12-02 · Se confirma N = 100: no se añaden intentos.** Las curvas
 (`figures/search_curves.png`) se aplanan. Entre el intento 50 y el 100, la media de
 las 3 semillas sube 0,0005-0,0026 según el modelo (de 1 a 4 fraudes de unos 1.400
@@ -372,7 +392,9 @@ entero log [1, 200] y `max_features` U[0,1; 0,6], con 100 árboles fijos (más
 semillas, más que cualquier GBDT siendo solo un modelo de referencia. Con 50
 árboles el coste se reduce a la mitad. A cambio, las puntuaciones son algo más
 ruidosas, lo que puede costar unas milésimas de recall. Se descartaron submuestrear
-filas por árbol (`max_samples`) y recortar `min_samples_leaf`.
+filas por árbol (`max_samples`) y recortar `min_samples_leaf`. En la memoria, su
+resultado se presenta como un límite inferior de lo que daría con más árboles
+(observación del profesor, 2026-12-11).
 
 **2026-11-28 · MLP y TabM: categóricas en one-hot dentro del modelo.** El paquete
 oficial `tabm` (0.0.3) codifica las categóricas con one-hot internamente, no con

@@ -4,7 +4,7 @@ import pandas as pd
 
 from src.config import resolve_path
 
-# Partición temporal fija del proyecto (ver CLAUDE.md)
+# Partición temporal fija del proyecto (ver docs/decisiones.md, 2026-11-18)
 TRAIN_MONTHS = [0, 1, 2, 3, 4]
 VAL_MONTHS = [5]
 TEST_MONTHS = [6, 7]

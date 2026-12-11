@@ -505,3 +505,16 @@ Búsquedas web del 2026-12-02 (fragmentos; falta leer el código del paquete):
   incluir procesos de otros usuarios, así que la cifra de CPU del Pod es solo
   orientativa. La GPU sí se mide (NVML, dispositivo dedicado). En el portátil, las
   60 ejecuciones registran `windows_emi` (CPU medida).
+
+## Métrica de la parada temprana en cada librería (comprobado el 2026-12-11)
+
+Comprobación empírica en el portátil con xgboost 3.4.1, lightgbm 4.7.0 y
+scikit-learn 1.9.1: datos sintéticos (20.000 filas de validación, 4,4 % de
+positivos), 20 árboles, y comparación del valor que registra cada librería en su
+última ronda con `average_precision_score` sobre las mismas predicciones.
+- LightGBM, `metric="average_precision"`: 0,225688 frente a 0,225688 (idénticos
+  hasta el decimal 15). Es la misma definición que scikit-learn.
+- XGBoost, `eval_metric="aucpr"`: 0,24694 frente a 0,24763. Difiere ligeramente; la
+  causa probable es que XGBoost calcula el área con otra fórmula (no verificado en
+  su código fuente).
+Las redes usan `average_precision_score` directamente (`src/models/nn_training.py`).

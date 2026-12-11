@@ -5,7 +5,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.analyze import analyze, bootstrap_difference, recall_own_threshold_weighted
+from src.analyze import (
+    analyze, bootstrap_difference, recall_own_threshold_weighted, threshold_at_fpr_weighted,
+)
 from src.metrics import recall_at_threshold, threshold_at_fpr
 
 SEEDS = (100, 101, 102, 103, 104)
@@ -65,6 +67,23 @@ def test_recall_own_threshold_weighted_matches_metrics(seed):
         assert got == pytest.approx(expected)
 
 
+@pytest.mark.parametrize("seed", range(5))
+def test_threshold_at_fpr_weighted_matches_metrics(seed):
+    """El umbral con pesos es exactamente el de `threshold_at_fpr` sobre la muestra
+    expandida, también con empates y con filas que no salen (peso 0)."""
+    rng = np.random.default_rng(seed)
+    y = (rng.random(3000) < 0.1).astype(int)
+    scores = np.round(rng.normal(size=3000) + y, 1)
+    for weights in (np.ones(3000, dtype=int), rng.integers(0, 3, 3000)):
+        legit = np.flatnonzero(y == 0)
+        legit = legit[np.argsort(-scores[legit], kind="stable")]
+        order = np.argsort(scores, kind="stable")
+        got = threshold_at_fpr_weighted(scores[legit], weights[legit], scores[order], weights[order])
+
+        y_exp, s_exp = np.repeat(y, weights), np.repeat(scores, weights)
+        assert got == threshold_at_fpr(y_exp, s_exp)
+
+
 def test_analyze_selects_by_validation_and_runs_contrast(final_dir):
     y_val, y_test = make_labels(2000, 0), make_labels(2000, 1)
     old_test = np.random.default_rng(2).random(2000) < 0.3
@@ -87,6 +106,13 @@ def test_analyze_selects_by_validation_and_runs_contrast(final_dir):
     sens = result["sensitivity_own_threshold"]
     assert sens["difference"] == pytest.approx(sens["dl_test_recall_mean"] - sens["gbdt_test_recall_mean"])
     assert sens["ci95"][0] <= sens["difference"] <= sens["ci95"][1]
+
+    # Robustez: sin remuestrear, reproduce exactamente la diferencia del contraste principal
+    robust = result["robustness"]
+    assert robust["difference"] == pytest.approx(result["difference"])
+    assert robust["ci95"][0] <= robust["difference"] <= robust["ci95"][1]
+    # Al añadir fuentes de variación, el intervalo no debería estrecharse
+    assert robust["ci95"][1] - robust["ci95"][0] >= 0.9 * (high - low)
 
     runs = pd.read_csv(final_dir / "runs_metrics.csv")
     assert len(runs) == 60
