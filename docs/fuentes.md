@@ -534,3 +534,16 @@ Las redes usan `average_precision_score` directamente (`src/models/nn_training.p
 - Página de Kaggle del dataset: campo "License" = CC BY-NC-SA 4.0 (comprobado por el
   autor en el navegador el 2026-12-11; no se pudo leer de forma automática). El
   datasheet (PDF) no se pudo leer.
+
+## Resultados de referencia del artículo de BAF en Base (consultado el 2026-12-13)
+
+Fuente: <https://ar5iv.labs.arxiv.org/html/2211.13358> (versión HTML del artículo).
+- En Base solo se evalúa LightGBM: 100 configuraciones muestreadas, rendimiento como
+  TPR al 5 % de FPR (sección 4, Figura 1). Los valores de TPR solo aparecen en la
+  figura; el texto no da cifras exactas.
+- Equidad (sección 4), literal: "the base dataset alone provides a demanding fairness
+  challenge, with the top performing models lying around 0.3 FPR ratio".
+- Partición (sección 3.2): "the first six months for training, the last two for
+  testing" (meses 0–5 de entrenamiento, 6–7 de test; distinta de la de este trabajo).
+- El artículo no dice si el umbral del 5 % se fija en validación o en test.
+- No evalúa XGBoost ni redes neuronales como clasificadores.
