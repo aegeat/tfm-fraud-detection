@@ -36,6 +36,12 @@ MODEL_STYLES = {
 SEARCH_SEEDS = (0, 1, 2)
 
 
+def percent_label(value, _):
+    """Etiqueta de un eje de probabilidad en porcentaje, con coma decimal y sin
+    ceros sobrantes: 0,0001 -> "0,01 %", 0,1 -> "10 %", 1 -> "100 %"."""
+    return f"{100 * value:.4f}".rstrip("0").rstrip(".").replace(".", ",") + " %"
+
+
 def decimal_comma(digits):
     """Formateador de ejes con coma decimal."""
     return lambda v, _: f"{v:.{digits}f}".replace(".", ",")
@@ -227,6 +233,9 @@ def plot_reliability(scores, y_val, y_test, path, n_bins=10):
         ax.plot([low, high], [low, high], color="#c2c2c2", linewidth=1, linestyle=(0, (3, 3)))
         ax.set_xlim(low, high)
         ax.set_ylim(low, high)
+        # Etiquetas en porcentaje (0,01 % ... 100 %) en lugar de potencias de 10
+        for axis in (ax.xaxis, ax.yaxis):
+            axis.set_major_formatter(percent_label)
         ax.set_title(title, fontsize=10)
         ax.set_xlabel("Probabilidad media predicha")
         ax.grid(color="#eeeeee", linewidth=0.8)

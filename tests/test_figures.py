@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from src.figures import (
-    GANTT_MODULES, GANTT_TASKS, PIPELINE_STAGES, mean_roc, plot_gantt, plot_contrast_intervals, plot_operating_points, plot_pipeline,
+    GANTT_MODULES, GANTT_TASKS, PIPELINE_STAGES, mean_roc, percent_label, plot_gantt, plot_contrast_intervals, plot_operating_points, plot_pipeline,
     plot_reliability, reliability_curve,
 )
 
@@ -72,3 +72,7 @@ def test_gantt_tasks_are_consistent_and_plot(tmp_path):
             assert np.datetime64(milestone[1]) >= np.datetime64(end), label  # el hito cierra la tarea
     plot_gantt(tmp_path / "gantt.png")
     assert (tmp_path / "gantt.png").stat().st_size > 0
+
+
+def test_percent_label_uses_decimal_comma_without_trailing_zeros():
+    assert [percent_label(v, None) for v in (1e-4, 1e-3, 1e-2, 0.1, 1)] == ["0,01 %", "0,1 %", "1 %", "10 %", "100 %"]
