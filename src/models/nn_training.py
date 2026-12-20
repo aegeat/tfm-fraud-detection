@@ -54,9 +54,9 @@ NO_DECAY_MODULES = (
 
 
 def get_device():
-    """GPU si hay una disponible (Kaggle), CPU si no (local).
+    """GPU si hay una disponible (RunPod), CPU si no (local).
 
-    El mismo código funciona en los dos sitios: nada depende de Kaggle.
+    El mismo código funciona en los dos sitios: nada depende de la plataforma.
     """
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 

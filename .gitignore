@@ -3,7 +3,6 @@ __pycache__/
 .ipynb_checkpoints/
 datasets/*
 !datasets/.gitkeep
-CLAUDE.md
 *.egg-info/
 results/logs/
 results/optuna/old_format/

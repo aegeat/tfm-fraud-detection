@@ -39,12 +39,12 @@ src/            código (todo ejecutable desde línea de comandos)
   analyze.py    métricas, elección por validación y bootstrap pareado
   figures.py    figuras de la memoria
 tests/          tests (pytest)
-configs/        rutas y parámetros de cada entorno (local, RunPod, Kaggle)
+configs/        rutas y parámetros de cada entorno (local, RunPod)
 docs/           decisiones de diseño, datos, fuentes verificadas y costes medidos
 notebooks/      análisis exploratorio (EDA)
 results/        estudios de Optuna (SQLite) y resultados finales (JSON, CSV, predicciones)
 figures/        figuras generadas por el código
-scripts/        instrucciones para lanzar en GPU (RunPod, Kaggle)
+scripts/        instrucciones para lanzar en GPU (RunPod)
 ```
 
 ## Instalación

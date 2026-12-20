@@ -1,7 +1,7 @@
-# Entorno local (Windows, CPU). En Kaggle solo se instala requirements.txt
+# Entorno local (Windows, CPU). En la GPU solo se instala requirements.txt
 -r requirements.txt
 
-# PyTorch para CPU (en Kaggle se usa el suyo, con CUDA)
+# PyTorch para CPU (en la GPU se usa el de la imagen, con CUDA)
 torch==2.15.0
 
 # Desarrollo

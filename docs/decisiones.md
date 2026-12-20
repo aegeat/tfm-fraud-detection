@@ -641,3 +641,29 @@ Cociente de FPR por edad: IC 95 % por bootstrap de las filas del test para la
 configuración elegida de cada modelo, con el cociente promediado entre sus 5
 semillas en cada remuestreo. Ambos en `contrast.json` (`fpr_difference`,
 `fpr_ratio_age`).
+
+**2026-12-20 · Figuras de resultados** (petición de la segunda revisión del
+profesor; opción C del autor). Además del diagrama de fiabilidad: (1) la figura de
+curvas de búsqueda pasa a dos paneles, con una ampliación de los cinco modelos más
+fuertes desde el intento 10; (2) curva ROC en test ampliada alrededor del 5 % de FPR
+(media de las 5 semillas) con dos puntos por contendiente: umbral fijado en test y
+umbral de validación (`figures/operating_points.png`); (3) gráfico de los tres IC de
+la Tabla 12 frente al 0 (`figures/contrast_intervals.png`), que duplica la tabla
+pero sirve también para la presentación. En la Figura 2, "Test usado una sola vez"
+pasa a "Test: fuera de la selección", porque los análisis posteriores vuelven a usar
+las predicciones del test.
+
+**2026-12-20 · Gantt rehecho con código** (`plot_gantt` en `src/figures.py`,
+`figures/gantt.png`; opción B del autor). El anterior no se leía en una página
+vertical (20 filas y 4 columnas de texto, letra de ~6 pt) y no tenía código en el
+repositorio. El nuevo quita las columnas de dependencias y horas (están en la
+Tabla 1), colorea cada tarea por módulo y marca cada entrega con un rombo al final
+de la tarea que la cierra. Mismas fechas que la planificación oficial.
+
+**2026-12-20 · Fuera las referencias a Kaggle como entorno de ejecución** (petición
+de la segunda revisión del profesor; opción A del autor). Se borran
+`configs/kaggle.yaml` y `scripts/kaggle_launcher.md` y se actualizan los
+comentarios de requisitos, `pyproject.toml`, `nn_training.py`, `train.py` y el
+README. Se mantienen Kaggle como página oficial de descarga del dataset y el
+historial de `docs/` (por qué se descartó Kaggle; sección 3.7 de la memoria). La
+línea `CLAUDE.md` pasa del `.gitignore` a `.git/info/exclude` (local).

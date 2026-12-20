@@ -1,7 +1,7 @@
 """Entrena un modelo con sus hiperparámetros por defecto y lo evalúa en validación.
 
     python -m src.train --config configs/local.yaml --model logreg
-    python -m src.train --config configs/kaggle.yaml --model tabm --max-epochs 1
+    python -m src.train --config configs/runpod.yaml --model tabm --max-epochs 1
 
 Sirve para comprobar el pipeline de punta a punta y medir costes. No toca el test.
 `--max-epochs` (solo redes) limita el entrenamiento, para medir el tiempo por
