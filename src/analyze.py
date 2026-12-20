@@ -10,8 +10,9 @@ entrenamiento) y escribe ahí mismo cuatro resúmenes, que sí van al repositori
 - `operations.csv`: análisis operativo de la configuración elegida de cada modelo
   (alertas por cada 10.000 solicitudes y coste esperado);
 - `contrast.json`: el contraste de la hipótesis (mejor DL frente a mejor GBDT) y
-  dos análisis posteriores: sensibilidad (umbral fijado sobre el propio test) y
-  robustez (IC que incluye también el umbral y las semillas de entrenamiento).
+  análisis posteriores: sensibilidad (umbral fijado sobre el propio test),
+  robustez (IC que incluye también el umbral y las semillas de entrenamiento), IC
+  de la diferencia de FPR real en test e IC del cociente de FPR por edad de cada modelo.
 
 El test solo se usa aquí, y la elección se hace antes, solo con validación
 (ver docs/decisiones.md, 2026-12-02).
@@ -27,7 +28,7 @@ from src.config import load_config, resolve_path
 from src.data import load_data, split_by_month
 from src.metrics import (
     TARGET_FPR, auc_pr, brier, calibrate, fit_calibrator, fpr_at_threshold, fpr_ratio,
-    recall_at_threshold, threshold_at_fpr,
+    log_loss, recall_at_threshold, threshold_at_fpr,
 )
 from src.preprocessing import TARGET
 
@@ -46,7 +47,7 @@ COST_RATIOS = (10, 25, 50, 100)
 METRICS = [
     "val_recall", "val_fpr", "val_alert_rate", "test_alert_rate",
     "test_recall", "test_recall_own_threshold", "test_fpr",
-    "test_auc_pr", "test_brier", "test_fpr_ratio_age",
+    "test_auc_pr", "test_brier", "test_log_loss", "test_log_loss_raw", "test_fpr_ratio_age",
     "train_seconds", "predict_test_seconds",
     "energy_kwh_total", "energy_kwh_cpu", "energy_kwh_gpu", "energy_kwh_ram",
 ]
@@ -94,7 +95,13 @@ def run_metrics(scores_val, scores_test, y_val, y_test, old_test):
             y_test, scores_test, threshold_at_fpr(y_test, scores_test)
         ),
         "test_auc_pr": auc_pr(y_test, scores_test),
+        # Calibración (ver docs/decisiones.md, 2026-12-20): tras Platt (ajustado en
+        # validación) mide lo bien que se calibran las puntuaciones con una
+        # recalibración común; la log-loss sin Platt muestra la salida directa del
+        # modelo, deformada por su peso de la clase positiva
         "test_brier": brier(y_test, calibrate(calibrator, scores_test)),
+        "test_log_loss": log_loss(y_test, calibrate(calibrator, scores_test)),
+        "test_log_loss_raw": log_loss(y_test, scores_test),
         "test_fpr_ratio_age": fpr_ratio(y_test, scores_test, threshold, old_test),
     }
 
@@ -156,7 +163,8 @@ def bootstrap_difference(hits_a, hits_b, n_rows, positive_idx, n_resamples, seed
     """Bootstrap pareado de la diferencia de recall medio (A - B) en test.
 
     `hits_a` y `hits_b`: matrices (fraudes del test × semillas) con 1 si esa
-    versión del modelo detecta el fraude con su umbral de validación. En cada
+    versión del modelo detecta el fraude con su umbral de validación. Sirve igual
+    para la FPR: legítimos en lugar de fraudes y 1 si la versión los marca. En cada
     remuestreo se sortean `n_rows` filas del test con reemplazo (las mismas para
     los dos modelos); el recall de cada semilla es la fracción de fraudes
     sorteados que detecta, y se promedian las semillas. Solo los fraudes afectan
@@ -170,6 +178,77 @@ def bootstrap_difference(hits_a, hits_b, n_rows, positive_idx, n_resamples, seed
         counts = np.bincount(rng.integers(0, n_rows, n_rows), minlength=n_rows)[positive_idx]
         diffs[i] = counts @ diff_hits / counts.sum()
     return diffs
+
+
+def fpr_difference(runs, scores, contenders, y_test, n_resamples=N_BOOTSTRAP, seed=BOOTSTRAP_SEED):
+    """IC de la diferencia de FPR real en test (A - B) con el umbral de validación
+    (decidido tras ver los resultados, a raíz de la revisión del profesor; ver
+    docs/decisiones.md 2026-12-20). Es el mismo bootstrap que el del recall
+    (`bootstrap_difference`), aplicado a los legítimos en lugar de a los fraudes, y
+    con la misma semilla: los remuestreos del test son los mismos que en el contraste."""
+    legit_idx = np.flatnonzero(y_test == 0)
+    flags = {}
+    for family, rows in contender_runs(runs, contenders).items():
+        flags[family] = np.column_stack([
+            scores[r.run][1][legit_idx] >= r.threshold for r in rows.itertuples()
+        ]).astype(float)
+    diffs = bootstrap_difference(flags["dl"], flags["gbdt"], len(y_test), legit_idx, n_resamples, seed)
+    low, high = np.percentile(diffs, [2.5, 97.5])
+    return {
+        "dl_test_fpr_mean": float(flags["dl"].mean()),
+        "gbdt_test_fpr_mean": float(flags["gbdt"].mean()),
+        "difference": float(flags["dl"].mean() - flags["gbdt"].mean()),
+        "ci95": [low, high],
+    }
+
+
+def bootstrap_fpr_ratio(flags_a, flags_b, n_rows, idx_a, idx_b, n_resamples, seed):
+    """Bootstrap del cociente de FPR entre dos grupos (menor / mayor), promediado
+    entre las versiones (semillas) de cada modelo.
+
+    `flags_a`, `flags_b`: matrices (legítimos del grupo × versiones) con 1 si esa
+    versión marca al legítimo como fraude; `idx_a`, `idx_b`: posición de esos
+    legítimos en el test. Las columnas pueden ser de varios modelos a la vez: se
+    devuelve el cociente de cada columna en cada remuestreo (remuestreos × columnas),
+    y quien llama promedia las semillas de cada modelo. Se sortean todas las filas
+    del test, como en el contraste.
+    """
+    rng = np.random.default_rng(seed)
+    out = np.empty((n_resamples, flags_a.shape[1]))
+    for i in range(n_resamples):
+        counts = np.bincount(rng.integers(0, n_rows, n_rows), minlength=n_rows)
+        ca, cb = counts[idx_a], counts[idx_b]
+        fpr_a, fpr_b = ca @ flags_a / ca.sum(), cb @ flags_b / cb.sum()
+        out[i] = np.minimum(fpr_a, fpr_b) / np.maximum(fpr_a, fpr_b)
+    return out
+
+
+def fpr_ratio_intervals(runs, scores, summary, y_test, old_test, n_resamples=N_BOOTSTRAP, seed=BOOTSTRAP_SEED):
+    """IC 95 % del cociente de FPR por edad de la configuración elegida de cada modelo
+    (media de sus 5 semillas, como en `configs_summary.csv`). Decidido tras ver los
+    resultados, a raíz de la revisión del profesor (ver docs/decisiones.md 2026-12-20)."""
+    old_idx = np.flatnonzero((y_test == 0) & old_test)
+    young_idx = np.flatnonzero((y_test == 0) & ~old_test)
+    selected = summary[summary["selected"]]
+    columns, owners, observed = {"old": [], "young": []}, [], {}
+    for model, search_seed in zip(selected["model"], selected["search_seed"]):
+        rows = runs[(runs["model"] == model) & (runs["search_seed"] == search_seed)]
+        observed[model] = rows["test_fpr_ratio_age"].mean()
+        for r in rows.itertuples():
+            test = scores[r.run][1]
+            columns["old"].append(test[old_idx] >= r.threshold)
+            columns["young"].append(test[young_idx] >= r.threshold)
+            owners.append(model)
+    ratios = bootstrap_fpr_ratio(
+        np.column_stack(columns["old"]).astype(float), np.column_stack(columns["young"]).astype(float),
+        len(y_test), old_idx, young_idx, n_resamples, seed,
+    )
+    owners = np.array(owners)
+    result = {}
+    for model in selected["model"]:
+        low, high = np.percentile(ratios[:, owners == model].mean(axis=1), [2.5, 97.5])
+        result[model] = {"fpr_ratio_age_mean": float(observed[model]), "ci95": [low, high]}
+    return result
 
 
 def contender_runs(runs, contenders):
@@ -377,6 +456,8 @@ def analyze(final_dir, y_val, y_test, old_test):
     result = contrast(runs, scores, contenders, y_test)
     result["sensitivity_own_threshold"] = sensitivity_own_threshold(runs, scores, contenders, y_test)
     result["robustness"] = robustness(runs, scores, contenders, y_val, y_test)
+    result["fpr_difference"] = fpr_difference(runs, scores, contenders, y_test)
+    result["fpr_ratio_age"] = fpr_ratio_intervals(runs, scores, summary, y_test, old_test)
     Path(final_dir, "contrast.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     return result
 

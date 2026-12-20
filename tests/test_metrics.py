@@ -8,6 +8,7 @@ from src.metrics import (
     fit_calibrator,
     fpr_at_threshold,
     fpr_ratio,
+    log_loss,
     recall_at_threshold,
     threshold_at_fpr,
 )
@@ -83,3 +84,14 @@ def test_calibration_handles_exact_zero_and_one():
     scores = np.array([0.0, 0.0, 0.4, 0.6, 1.0, 1.0])
     probs = calibrate(fit_calibrator(y, scores), scores)
     assert np.all(np.isfinite(probs)) and np.all((probs > 0) & (probs < 1))
+
+
+def test_log_loss_matches_sklearn_and_handles_zero_and_one():
+    from sklearn.metrics import log_loss as sk_log_loss
+    rng = np.random.default_rng(0)
+    y = (rng.random(500) < 0.2).astype(int)
+    p = rng.uniform(0.01, 0.99, 500)
+    assert np.isclose(log_loss(y, p), sk_log_loss(y, p))
+    # un 0 o un 1 exactos dan una cifra finita (recorte a [1e-6, 1 - 1e-6])
+    assert np.isfinite(log_loss(np.array([1, 0]), np.array([0.0, 1.0])))
+    assert np.isclose(log_loss(np.array([1, 0]), np.array([0.0, 1.0])), -np.log(1e-6))

@@ -6,9 +6,10 @@ import pandas as pd
 import pytest
 
 from src.analyze import (
-    analyze, bootstrap_difference, recall_own_threshold_weighted, threshold_at_fpr_weighted,
+    analyze, bootstrap_difference, bootstrap_fpr_ratio, recall_own_threshold_weighted,
+    threshold_at_fpr_weighted,
 )
-from src.metrics import recall_at_threshold, threshold_at_fpr
+from src.metrics import fpr_ratio, recall_at_threshold, threshold_at_fpr
 
 SEEDS = (100, 101, 102, 103, 104)
 
@@ -84,6 +85,32 @@ def test_threshold_at_fpr_weighted_matches_metrics(seed):
         assert got == threshold_at_fpr(y_exp, s_exp)
 
 
+def test_bootstrap_fpr_ratio_without_resampling_matches_metrics():
+    """Con un remuestreo que repite cada fila exactamente una vez, el cociente es
+    el de `fpr_ratio` sobre los datos originales."""
+    rng = np.random.default_rng(0)
+    n = 4000
+    y = (rng.random(n) < 0.1).astype(int)
+    group = rng.random(n) < 0.3
+    scores = rng.normal(size=n) + y + 0.5 * group
+    threshold = 1.0
+    idx_a, idx_b = np.flatnonzero((y == 0) & group), np.flatnonzero((y == 0) & ~group)
+    flags_a = (scores[idx_a] >= threshold).astype(float)[:, None]
+    flags_b = (scores[idx_b] >= threshold).astype(float)[:, None]
+
+    class IdentityRng:  # sustituye al generador: devuelve cada fila una vez
+        def integers(self, low, high, size):
+            return np.arange(size)
+
+    original = np.random.default_rng
+    np.random.default_rng = lambda seed: IdentityRng()
+    try:
+        got = bootstrap_fpr_ratio(flags_a, flags_b, n, idx_a, idx_b, 1, seed=0)
+    finally:
+        np.random.default_rng = original
+    assert got[0, 0] == pytest.approx(fpr_ratio(y, scores, threshold, group))
+
+
 def test_analyze_selects_by_validation_and_runs_contrast(final_dir):
     y_val, y_test = make_labels(2000, 0), make_labels(2000, 1)
     old_test = np.random.default_rng(2).random(2000) < 0.3
@@ -116,6 +143,24 @@ def test_analyze_selects_by_validation_and_runs_contrast(final_dir):
 
     runs = pd.read_csv(final_dir / "runs_metrics.csv")
     assert len(runs) == 60
+
+    # Diferencia de FPR: la observada es la de las FPR medias de las dos configuraciones
+    fpr = result["fpr_difference"]
+    chosen = {fam: runs[(runs["model"] == result[fam]["model"]) & (runs["search_seed"] == result[fam]["search_seed"])]
+              for fam in ("dl", "gbdt")}
+    assert fpr["dl_test_fpr_mean"] == pytest.approx(chosen["dl"]["test_fpr"].mean())
+    assert fpr["difference"] == pytest.approx(chosen["dl"]["test_fpr"].mean() - chosen["gbdt"]["test_fpr"].mean())
+    assert fpr["ci95"][0] <= fpr["difference"] <= fpr["ci95"][1]
+
+    # Cociente de FPR por edad: un IC por modelo, alrededor de la media de sus semillas
+    assert set(result["fpr_ratio_age"]) == set(signals)
+    for model, item in result["fpr_ratio_age"].items():
+        assert 0 <= item["ci95"][0] <= item["ci95"][1] <= 1
+        assert item["ci95"][0] - 0.02 <= item["fpr_ratio_age_mean"] <= item["ci95"][1] + 0.02
+
+    # Calibración: la log-loss tras Platt es menor que la de la salida directa
+    assert (runs["test_log_loss"] > 0).all()
+    assert (runs["test_log_loss"] < runs["test_log_loss_raw"]).mean() > 0.9
     assert runs["val_recall"].between(0, 1).all() and runs["test_fpr_ratio_age"].between(0, 1).all()
     summary = pd.read_csv(final_dir / "configs_summary.csv")
     assert (summary["n_seeds"] == 5).all()

@@ -620,3 +620,24 @@ carga en CPU con `map_location="cpu"`. Hay que guardar también el preprocesado
 ajustado en train. Las cifras del TFM salen de la ejecución final, no de la
 inferencia local, porque CPU y GPU no dan resultados idénticos al último decimal.
 Formato y qué se guarda exactamente: pendiente de decidir al escribir ese script.
+
+**2026-12-20 · Calibración: log-loss antes y después de Platt y diagrama de
+fiabilidad** (a raíz de la segunda revisión del profesor; opción B del autor). El
+Brier tras Platt mide la calidad de las probabilidades tras una recalibración común
+("calibrabilidad"), no la calibración original de cada familia: el OS2 se reformula
+así en la memoria. Se añaden la log-loss tras Platt y la de la salida directa
+(`test_log_loss`, `test_log_loss_raw`), que muestra cuánto deforma las
+probabilidades el peso de la clase positiva, y un diagrama de fiabilidad en test de
+los cuatro contendientes, sin y con Platt (`figures/reliability.png`, tramos de
+igual número de filas, 5 semillas juntas). Se descartaron: solo reformular (no
+responde a la petición de otra medida) y medir solo la salida directa (compararía
+sobre todo el peso elegido por la búsqueda).
+
+**2026-12-20 · IC de la diferencia de FPR y del cociente de FPR por edad** (petición
+de la segunda revisión del profesor; análisis posteriores, no cambian el veredicto).
+Diferencia de FPR real en test (TabM − LightGBM, umbral de validación): mismo
+bootstrap pareado que el contraste, sobre los legítimos y con la misma semilla.
+Cociente de FPR por edad: IC 95 % por bootstrap de las filas del test para la
+configuración elegida de cada modelo, con el cociente promediado entre sus 5
+semillas en cada remuestreo. Ambos en `contrast.json` (`fpr_difference`,
+`fpr_ratio_age`).

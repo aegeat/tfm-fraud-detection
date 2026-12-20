@@ -76,3 +76,12 @@ def calibrate(calibrator, scores):
 def brier(y_true, probs):
     """Brier score: error cuadrático medio entre probabilidad y resultado."""
     return brier_score_loss(y_true, probs)
+
+
+def log_loss(y_true, probs, eps=1e-6):
+    """Log-loss (entropía cruzada binaria media). Las probabilidades se recortan a
+    [eps, 1 - eps], como en `_logit`, para que un 0 o un 1 exactos (Random Forest)
+    no den infinito."""
+    y_true = np.asarray(y_true)
+    p = np.clip(np.asarray(probs, dtype=float), eps, 1 - eps)
+    return float(-np.mean(y_true * np.log(p) + (1 - y_true) * np.log(1 - p)))

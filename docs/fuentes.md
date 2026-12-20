@@ -547,3 +547,15 @@ Fuente: <https://ar5iv.labs.arxiv.org/html/2211.13358> (versión HTML del artíc
   testing" (meses 0–5 de entrenamiento, 6–7 de test; distinta de la de este trabajo).
 - El artículo no dice si el umbral del 5 % se fija en validación o en test.
 - No evalúa XGBoost ni redes neuronales como clasificadores.
+
+## Conclusión de Sun et al. [11] sobre función objetivo frente a arquitectura (consultado el 2026-12-20)
+
+Fuente: <https://www.mdpi.com/2079-3197/13/12/290> (Computation 2025, 13(12), 290).
+- Resumen, literal: "Under extreme imbalance, objective choice and operating point
+  matter at least as much as architecture."
+- Introducción, literal: "we provide a controlled evaluation demonstrating that the
+  choice of objective function outweighs the choice of model family."
+- Las frases de la discusión y las conclusiones (secciones 4.1 y 4.4) no se pudieron
+  leer literalmente (página truncada); no verificadas.
+- Consecuencia: la memoria cita la formulación del resumen ("al menos tanto como"),
+  que es la más prudente de las dos.

@@ -7,9 +7,11 @@ import argparse
 import matplotlib.pyplot as plt
 import numpy as np
 import optuna
+import pandas as pd
 
 from src.config import load_config, resolve_path
-from src.data import TEST_MONTHS, TRAIN_MONTHS, VAL_MONTHS, load_data
+from src.data import TEST_MONTHS, TRAIN_MONTHS, VAL_MONTHS, load_data, split_by_month
+from src.metrics import calibrate, fit_calibrator
 from src.preprocessing import TARGET
 from src.search import N_STARTUP_TRIALS, study_path
 
@@ -156,6 +158,68 @@ def plot_pipeline(path):
     plt.close(fig)
 
 
+CONTENDERS = ("xgboost", "lightgbm", "tabm", "ft_transformer")
+
+
+def reliability_curve(y_true, probs, n_bins=10):
+    """Puntos del diagrama de fiabilidad con tramos de igual número de filas
+    (cuantiles de la probabilidad): probabilidad media predicha y frecuencia
+    observada de fraude en cada tramo. Con un 1 % de fraudes, los tramos de igual
+    anchura dejarían casi todas las filas en el primero."""
+    order = np.argsort(probs, kind="stable")
+    bins = np.array_split(order, n_bins)
+    predicted = np.array([probs[b].mean() for b in bins])
+    observed = np.array([y_true[b].mean() for b in bins])
+    return predicted, observed
+
+
+def load_selected_scores(final_dir, models=CONTENDERS):
+    """{modelo: [(puntuaciones de validación, de test), una por semilla]} de la
+    configuración elegida por validación (`configs_summary.csv`)."""
+    summary = pd.read_csv(final_dir / "configs_summary.csv")
+    selected = summary[summary["selected"]].set_index("model")["search_seed"]
+    scores = {}
+    for model in models:
+        paths = sorted((final_dir / "predictions").glob(f"{model}_cfg{selected[model]}_seed*.npz"))
+        scores[model] = [(np.load(p)["val"], np.load(p)["test"]) for p in paths]
+    return scores
+
+
+def plot_reliability(scores, y_val, y_test, path, n_bins=10):
+    """Diagrama de fiabilidad en test de los contendientes, con la salida directa del
+    modelo (izquierda) y tras Platt ajustado en validación (derecha). Se juntan las
+    5 semillas de cada modelo. Ejes logarítmicos: casi todas las probabilidades
+    son pequeñas."""
+    fig, axes = plt.subplots(1, 2, figsize=(9, 4.3), sharey=True)
+    titles = ("Salida del modelo", "Tras recalibrar con Platt (validación)")
+    for ax, title, use_platt in zip(axes, titles, (False, True)):
+        for model, runs in scores.items():
+            label, color = MODEL_STYLES[model]
+            probs = []
+            for val, test in runs:
+                probs.append(calibrate(fit_calibrator(y_val, val), test) if use_platt else test)
+            predicted, observed = reliability_curve(np.tile(y_test, len(runs)), np.concatenate(probs), n_bins)
+            ax.plot(predicted, observed, marker="o", markersize=4, linewidth=1.5, color=color, label=label)
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        low, high = 1e-4, 1
+        ax.plot([low, high], [low, high], color="#c2c2c2", linewidth=1, linestyle=(0, (3, 3)))
+        ax.set_xlim(low, high)
+        ax.set_ylim(low, high)
+        ax.set_title(title, fontsize=10)
+        ax.set_xlabel("Probabilidad media predicha")
+        ax.grid(color="#eeeeee", linewidth=0.8)
+        ax.set_axisbelow(True)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.spines[["left", "bottom"]].set_color("#c2c2c2")
+        ax.tick_params(colors="#666666")
+    axes[0].set_ylabel("Frecuencia observada de fraude")
+    axes[1].legend(frameon=False, fontsize=9, loc="upper left")
+    fig.tight_layout()
+    fig.savefig(path, dpi=300)
+    plt.close(fig)
+
+
 def plot_fraud_rate_by_month(df, path):
     """Tasa de fraude por mes, con el color de la partición a la que pertenece."""
     rate = df.groupby("month")[TARGET].mean() * 100
@@ -194,4 +258,8 @@ if __name__ == "__main__":
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     curves = load_search_curves(resolve_path(config["results_dir"]) / "optuna")
     plot_search_curves(curves, figures_dir / "search_curves.png")
+
+    _, val, test = split_by_month(df)
+    scores = load_selected_scores(resolve_path(config["results_dir"]) / "final")
+    plot_reliability(scores, val[TARGET].to_numpy(), test[TARGET].to_numpy(), figures_dir / "reliability.png")
     print(f"Figuras guardadas en {figures_dir}")

@@ -140,3 +140,10 @@ threshold = np.min(thresholds[fprs == max(fprs[fprs < 0.05])])
 Se toma el umbral cuyo FPR es el mayor **estrictamente por debajo** del 5 %.
 El cociente de FPR entre grupos se calcula como el FPR menor dividido entre el
 mayor (1 = paridad).
+
+## Error estándar de la FPR del grupo de 50 años o más en test (calculado el 2026-12-20)
+
+Con el umbral de validación, la FPR del grupo de 50 años o más en test es de un
+13,6–14,4 % en los cinco modelos fuertes (no del 5 %): por eso su error estándar es de
+unos 0,19 puntos porcentuales (32.790 legítimos en ese grupo), no de 0,12. FPR del
+grupo de menos de 50: 4,3–4,7 %. Cálculo puntual con las predicciones guardadas.
